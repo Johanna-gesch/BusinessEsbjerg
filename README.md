@@ -1,7 +1,7 @@
 # BusinessEsbjerg Holiday Planner
 
 ## Security Policies
-We make use of both authentictaion and authorization in our application.
+We make use of both authentication and authorization in our application.
 
 ### Authentication
 To make sure that passwords aren't saved as plain text in our database, which would be unsafe and make them vulnarable 
@@ -22,10 +22,46 @@ The application uses role based authorization. The endpoints used to manage user
 admin authorization. Viewing, approving or declining holiday requests require accountant authorization.
 
 ## Current state of project
+We have made a program that keeps track of hours worked, allows users to request holiday, and lets accountants accept
+or deny requests.
+It includes user management, authentication, holiday accounts, work schedules, holiday earning calculations, holiday 
+requests, and transaction tracking. 
 
-### What works
+#### User management
+Users can be created and stored in the database. Authentication is implemented using JWT, and the system uses roles to 
+distinguish between regular users, administrators and accountants. Authorization is applied to protected API endpoints.
 
-### What doesn't work
+#### Holiday accounts
+Each employee has two holiday accounts; one for the first five weeks of holiday, and one for the sixth week. 
+Accounts can be created and retrieved through the API, and their balances are calculated based on registered earnings
+and transactions.
+
+#### Work schedules
+Weekly work schedules can be registered for employees. Work schedule history is used when calculating earned and used 
+holiday hours. The calculations support both full-time and part-time employees.
+
+#### Holiday earnings
+Monthly holiday earnings are calculated based the employee's work schedule, and they are registered separately for the 
+two holiday accounts. Expiration dates are applied according to the rules for each type of holiday. Available balances
+take earning dates, expiration dates, and the availability rules for the sixth week into account.
+
+#### Holiday requests
+Employees can submit holiday requests by specifying a start and end date. Requests are checked for overlapping requests.
+A user can cancel their own pending requests. Accountants can approve or reject pending requests. 
+When a request is approved, the system checks the available holiday balance and applicable debt rules before creating 
+the transactions.
+
+#### Transaction history
+Holiday transactions are stored individually, allowing the system to track which earnings and accounts the hours
+originate from. The API supports retrieving transaction history for individual accounts. 
+A combined transaction overview for each employee has also been implemented. It displays a holiday request as one entry,
+even when it is comprised of several holiday earnings.
+
+#### Frontend
+The frontend is built with React, and connected to the backend through a generated API client. Login and role-based 
+navigation are implemented. The employee dashboard displays holiday earnings and balances, as well as a transaction
+history component. 
+
 
 ## Link for deployed system
 
@@ -58,11 +94,19 @@ everything newly made actually works as it should.
 ## Sustainability
 
 ## Further work
+Although the main functionality has been implemented, some areas have limitations, and may benefit from further testing
+or development.
+In particular, complex combinations of holiday requests, balance calculations, work schedule changes and expiration
+dates may require additional testing.
 If we were to continue working on this project, we would implement more authorization checks. For example to ensure  
 that users can only view certain information about themselves and not other users' information.  
 
 We would also implement an automatic logout after 1 hour when the token expires, so that the user doesn't get confused 
 about why the applictaion suddenly stops working.
+
+If we were to continue working on this project, we would ensure that an employee could choose which holiday account
+they would use to request a holiday. In this version of the project, the system uses earnings from both accounts, 
+preferring earnings with the nearest expiration date. 
 
 ## AI disclosure
 AI tools have been used throughout the development of this project. The tools used by the group include ChatGPT, Claude, 
