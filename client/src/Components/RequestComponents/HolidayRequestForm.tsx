@@ -63,10 +63,12 @@ export function HolidayRequestForm() {
     }
 
     return (
-        <section>
-            <h2>Request holiday</h2>
+        <section className="surface-card request-panel holiday-request-form-card">
+            <div className="section-heading">
+                <h2>Request holiday</h2>
+            </div>
 
-            <form onSubmit={handleSubmit}>
+            <form className="holiday-request-form" onSubmit={handleSubmit}>
                 <div>
                     <label htmlFor="startDate">Start date</label>
                     <input
@@ -90,13 +92,13 @@ export function HolidayRequestForm() {
                     />
                 </div>
 
-                <button type="submit" disabled={loading}>
+                <button className="button button-primary" type="submit" disabled={loading}>
                     {loading ? "Submitting..." : "Submit request"}
                 </button>
             </form>
 
-            {message && <p>{message}</p>}
-            {error && <p role="alert">{error}</p>}
+            {message && <p className="form-message form-message-success">{message}</p>}
+            {error && <p className="form-message form-message-error" role="alert">{error}</p>}
         </section>
     );
 }

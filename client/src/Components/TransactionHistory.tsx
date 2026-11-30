@@ -87,7 +87,7 @@ export function TransactionHistory({ userId }: TransactionHistoryProps) {
 
     return (
         <section className="transaction-history">
-            <h2>Transaction history</h2>
+            <h2>Holiday transactions</h2>
 
             {transactions.length === 0 ? (
                 <p>There are no transactions yet.</p>

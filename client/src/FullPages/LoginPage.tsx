@@ -2,6 +2,7 @@ import {type FormEvent, useState} from "react";
 import apiClient from "@/services/ApiClient.ts";
 import {getUserFromToken} from "@/auth/getUserFromToken.ts";
 import {useNavigate} from "react-router-dom";
+import {UserRole} from "@/api/Api.ts";
 
 
 export default function LoginPage() {
@@ -34,7 +35,11 @@ export default function LoginPage() {
             // save user so the Dashboard.tsx can get it
             localStorage.setItem("loggedInUser", JSON.stringify(user));
 
-            navigate("/dashboard");
+            if (user.role === UserRole.Accountant) {
+                navigate("/accountant");
+            } else {
+                navigate("/dashboard");
+            }
         } catch (err) {
             setError("Login failed")
         }

@@ -23,6 +23,21 @@ function getStatusText(status: HolidayRequestStatus): string {
     }
 }
 
+function getStatusClass(status: HolidayRequestStatus): string {
+    switch (status) {
+        case HolidayRequestStatus.Pending:
+            return "pending";
+        case HolidayRequestStatus.Approved:
+            return "approved";
+        case HolidayRequestStatus.Rejected:
+            return "rejected";
+        case HolidayRequestStatus.Cancelled:
+            return "cancelled";
+        default:
+            return "unknown";
+    }
+}
+
 export function MyHolidayRequests() {
     const [requests, setRequests] = useState<HolidayRequest[]>([]);
     const [loading, setLoading] = useState(true);
@@ -71,20 +86,29 @@ export function MyHolidayRequests() {
         loadRequests();
     }, []);
 
-    if (loading) return <p>Loading requests...</p>;
+    if (loading) {
+        return (
+            <section className="surface-card request-panel my-holiday-requests">
+                <p className="empty-state">Loading requests...</p>
+            </section>
+        );
+    }
 
     return (
-        <section>
-            <h2>My holiday requests</h2>
+        <section className="surface-card request-panel my-holiday-requests">
+            <div className="section-heading">
+                <h2>My holiday requests</h2>
+            </div>
 
-            {error && <p role="alert">{error}</p>}
+            {error && <p className="form-message form-message-error" role="alert">{error}</p>}
 
             {requests.length === 0 && (
-                <p>You have not submitted any holiday requests.</p>
+                <p className="empty-state">You have not submitted any holiday requests.</p>
             )}
 
             {requests.length > 0 && (
-                <table>
+                <div className="table-scroll">
+                <table className="data-table holiday-request-table">
                     <thead>
                     <tr>
                         <th>Start date</th>
@@ -104,7 +128,11 @@ export function MyHolidayRequests() {
                             <td>
                                 {new Date(request.createdAt).toLocaleDateString()}
                             </td>
-                            <td>{getStatusText(request.status)}</td>
+                            <td>
+                                <span className={`request-status is-${getStatusClass(request.status)}`}>
+                                    {getStatusText(request.status)}
+                                </span>
+                            </td>
                             <td>
                                 {request.rejectionReason ??
                                     request.cancellationReason ??
@@ -113,6 +141,7 @@ export function MyHolidayRequests() {
                             <td>
                                 {request.status === HolidayRequestStatus.Pending && (
                                     <button
+                                        className="button button-danger button-small"
                                         onClick={() => cancelRequest(request.id)}
                                         disabled={cancellingId === request.id}
                                     >
@@ -126,6 +155,7 @@ export function MyHolidayRequests() {
                     ))}
                     </tbody>
                 </table>
+                </div>
             )}
         </section>
     );

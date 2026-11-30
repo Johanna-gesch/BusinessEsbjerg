@@ -1,6 +1,7 @@
 import {useNavigate} from "react-router-dom";
 import {AccountOverview} from "@/Components/AccountComponents/AccountOverview.tsx";
 import {HolidayRequestList} from "@/Components/RequestComponents/HolidayRequestList.tsx";
+import {LogOutButton} from "@/Components/LogOutButtn.tsx";
 
 
 export function AccountantPage(){
@@ -13,13 +14,18 @@ export function AccountantPage(){
                     <p className="eyebrow">Team overview</p>
                     <h1>Accounting</h1>
                 </div>
-                <button className="button button-secondary" onClick={() => navigate("/dashboard")}>
-                Back to Dashboard
-                </button>
+                <nav className="dashboard-actions" aria-label="Main navigation">
+
+                    <button className="button button-secondary" onClick={() => navigate("/sharedcalendar")}>
+                        Shared Calendar
+                    </button>
+
+                    <LogOutButton />
+                </nav>
             </header>
 
-            <AccountOverview/>
             <HolidayRequestList/>
+            <AccountOverview/>
 
         </main>
     );
