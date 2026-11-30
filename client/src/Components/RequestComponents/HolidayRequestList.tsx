@@ -26,6 +26,21 @@ function getStatusText(status: HolidayRequestStatus): string {
     }
 }
 
+function getStatusClass(status: HolidayRequestStatus): string {
+    switch (status) {
+        case HolidayRequestStatus.Pending:
+            return "pending";
+        case HolidayRequestStatus.Approved:
+            return "approved";
+        case HolidayRequestStatus.Rejected:
+            return "rejected";
+        case HolidayRequestStatus.Cancelled:
+            return "cancelled";
+        default:
+            return "unknown";
+    }
+}
+
 export function HolidayRequestList() {
     const [requests, setRequests] = useState<HolidayRequestDto[]>([]);
     const [loading, setLoading] = useState(true);
@@ -108,23 +123,35 @@ export function HolidayRequestList() {
     }
 
     if (loading) {
-        return <p>Loading holiday requests...</p>;
+        return (
+            <section className="surface-card request-panel accountant-requests">
+                <p className="empty-state">Loading holiday requests...</p>
+            </section>
+        );
     }
 
     if (error) {
-        return <p>{error}</p>;
+        return (
+            <section className="surface-card request-panel accountant-requests">
+                <p className="form-message form-message-error">{error}</p>
+            </section>
+        );
     }
 
     return (
-        <section>
-            <h2>Holiday requests</h2>
+        <section className="surface-card request-panel accountant-requests">
+            <div className="section-heading">
+                <h2>Holiday requests</h2>
+                <span className="count-pill">{requests.length} requests</span>
+            </div>
 
-            {actionError && <p role="alert">{actionError}</p>}
+            {actionError && <p className="form-message form-message-error" role="alert">{actionError}</p>}
 
             {requests.length === 0 ? (
-                <p>No holiday requests found.</p>
+                <p className="empty-state">No holiday requests found.</p>
             ) : (
-                <table>
+                <div className="table-scroll">
+                <table className="data-table holiday-request-table accountant-request-table">
                     <thead>
                     <tr>
                         <th>Employee</th>
@@ -146,14 +173,18 @@ export function HolidayRequestList() {
                                 <td>{request.userName}</td>
                                 <td>{formatDate(request.startDate)}</td>
                                 <td>{formatDate(request.endDate)}</td>
-                                <td>{getStatusText(request.status)}</td>
+                                <td>
+                                    <span className={`request-status is-${getStatusClass(request.status)}`}>
+                                        {getStatusText(request.status)}
+                                    </span>
+                                </td>
                                 <td>{formatDate(request.createdAt)}</td>
                                 <td>{request.rejectionReason ?? ""}</td>
-                                <td>
+                                <td className="request-action-cell">
                                     {request.status !== HolidayRequestStatus.Pending ? (
                                         "—"
                                     ) : isRejecting ? (
-                                        <div>
+                                        <div className="rejection-form-inline">
                                             <textarea
                                                 aria-label="Rejection reason"
                                                 placeholder="Why is the request rejected? The employee will see this."
@@ -163,6 +194,7 @@ export function HolidayRequestList() {
                                                 onChange={(e) => setRejectionReason(e.target.value)}
                                             />
                                             <button
+                                                className="button button-danger button-small"
                                                 disabled={isUpdating || rejectionReason.trim() === ""}
                                                 onClick={() =>
                                                     handleDecision(
@@ -174,13 +206,14 @@ export function HolidayRequestList() {
                                             >
                                                 Confirm rejection
                                             </button>
-                                            <button disabled={isUpdating} onClick={closeRejectForm}>
+                                            <button className="button button-secondary button-small" disabled={isUpdating} onClick={closeRejectForm}>
                                                 Cancel
                                             </button>
                                         </div>
                                     ) : (
-                                        <>
+                                        <div className="request-action-buttons">
                                             <button
+                                                className="button button-approve button-small"
                                                 disabled={isUpdating}
                                                 onClick={() =>
                                                     handleDecision(
@@ -192,12 +225,13 @@ export function HolidayRequestList() {
                                                 Approve
                                             </button>
                                             <button
+                                                className="button button-reject button-small"
                                                 disabled={isUpdating}
                                                 onClick={() => openRejectForm(request.id)}
                                             >
                                                 Reject
                                             </button>
-                                        </>
+                                        </div>
                                     )}
                                 </td>
                             </tr>
@@ -205,6 +239,7 @@ export function HolidayRequestList() {
                     })}
                     </tbody>
                 </table>
+                </div>
             )}
         </section>
     );

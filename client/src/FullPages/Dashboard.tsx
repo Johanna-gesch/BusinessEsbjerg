@@ -36,12 +36,6 @@ export function Dashboard() {
                         Shared Calendar
                     </button>
 
-                    {(user.role === UserRole.Accountant) && (
-                        <button className="button button-secondary" onClick={() => navigate("/accountant")}>
-                            Accounting
-                        </button>
-                    )}
-
                     <LogOutButton />
                 </nav>
             </header>
@@ -50,8 +44,7 @@ export function Dashboard() {
 
             <EarningsComponent user={user} />
 
-            <section className="dashboard-transactions">
-                <h2>Holiday transactions</h2>
+            <section className="dashboard-transactions surface-card">
                 <TransactionHistory userId={user.userId} />
             </section>
 
