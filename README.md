@@ -29,9 +29,9 @@ admin authorization. Viewing, approving or declining holiday requests require ac
 
 ## Link for deployed system
 
-### Swagger
+[Swagger](https://holidayplanner-api.fly.dev/swagger/index.html)
 
-### Client
+[Client](https://holidayplanner.fly.dev/)
 
 ## Testing strategy
 We have chosen to use a test-last approach rather that TDD.  
