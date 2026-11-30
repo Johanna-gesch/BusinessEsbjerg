@@ -39,6 +39,7 @@ and transactions.
 #### Work schedules
 Weekly work schedules can be registered for employees. Work schedule history is used when calculating earned and used 
 holiday hours. The calculations support both full-time and part-time employees.
+The administrator can also add global rules to the system, that define public holidays. 
 
 #### Holiday earnings
 Monthly holiday earnings are calculated based the employee's work schedule, and they are registered separately for the 
