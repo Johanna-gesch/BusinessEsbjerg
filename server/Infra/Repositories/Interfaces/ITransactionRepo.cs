@@ -7,4 +7,6 @@ public interface ITransactionRepo
     Task<List<HolidayTransaction>> GetByAccount(Guid accountId);
 
     Task Insert(HolidayTransaction transaction);
+
+    Task<List<HolidayTransaction>> GetByRequestId(Guid requestId);
 }

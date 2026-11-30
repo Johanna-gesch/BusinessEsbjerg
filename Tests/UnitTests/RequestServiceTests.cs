@@ -3,6 +3,7 @@ using Infra.Entities;
 using Infra.Entities.HolidayTracking.Accounts;
 using Infra.Entities.HolidayTracking.Earnings;
 using Infra.Entities.HolidayTracking.Requests;
+using Infra.Entities.HolidayTracking.Transactions;
 using Infra.Entities.HolidayTracking.WorkSchedule;
 using Infra.Entities.Users;
 using Service.DTOs.RequestDTOs;
@@ -684,23 +685,89 @@ public class RequestServiceTests
             request.Id,
             "user456"));
     }
-
+    
     [Fact]
-    public async Task CancelRequest_ApprovedRequest_ThrowsValidationException()
+    public async Task CancelRequest_ApprovedFutureRequest_StatusIsCancelled()
     {
         // Arrange
         var userId = "user123";
-
         var request = CreateRequest();
+
         request.UserId = userId;
         request.Status = HolidayRequestStatus.Approved;
+        request.StartDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(10);
+        request.EndDate = request.StartDate.AddDays(1);
+
+        await _repoStub.Insert(request);
+
+        // Act
+        await _requestService.CancelRequestAsync(request.Id, userId);
+
+        // Assert
+        var updatedRequest = await _repoStub.GetById(request.Id);
+
+        Assert.NotNull(updatedRequest);
+        Assert.Equal(HolidayRequestStatus.Cancelled, updatedRequest.Status);
+    }
+    
+    [Fact]
+    public async Task CancelRequest_ApprovedFutureRequest_CreatesReversalTransactions()
+    {
+        // Arrange
+        var userId = "user123";
+        var request = CreateRequest();
+
+        request.UserId = userId;
+        request.Status = HolidayRequestStatus.Approved;
+        request.StartDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(10);
+        request.EndDate = request.StartDate.AddDays(1);
+
+        await _repoStub.Insert(request);
+
+        var accountId = Guid.NewGuid();
+        var earningId = Guid.NewGuid();
+
+        _transactionRepoStub.Transactions.Add(new HolidayTransaction
+        {
+            Id = Guid.NewGuid(),
+            HolidayAccountId = accountId,
+            HolidayEarningId = earningId,
+            HolidayRequestId = request.Id,
+            AmountHours = -10m,
+            TransactionType = HolidayTransactionType.Used,
+            TransactionDate = DateOnly.FromDateTime(DateTime.UtcNow)
+        });
+
+        // Act
+        await _requestService.CancelRequestAsync(request.Id, userId);
+
+        // Assert
+        var reversal = Assert.Single(_transactionRepoStub.Transactions, t =>
+                t.TransactionType == HolidayTransactionType.Adjustment);
+
+        Assert.Equal(accountId, reversal.HolidayAccountId);
+        Assert.Equal(earningId, reversal.HolidayEarningId);
+        Assert.Equal(request.Id, reversal.HolidayRequestId);
+        Assert.Equal(10m, reversal.AmountHours);
+    }
+    
+    [Fact]
+    public async Task CancelRequest_ApprovedRequestAlreadyStarted_ThrowsValidationException()
+    {
+        // Arrange
+        var userId = "user123";
+        var request = CreateRequest();
+
+        request.UserId = userId;
+        request.Status = HolidayRequestStatus.Approved;
+        request.StartDate = DateOnly.FromDateTime(DateTime.UtcNow);
+        request.EndDate = request.StartDate.AddDays(1);
 
         await _repoStub.Insert(request);
 
         // Act & Assert
-        await Assert.ThrowsAsync<ValidationException>(() => _requestService.CancelRequestAsync(
-            request.Id,
-            userId));
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            _requestService.CancelRequestAsync(request.Id, userId));
     }
 
     #endregion
