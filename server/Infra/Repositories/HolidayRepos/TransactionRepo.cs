@@ -23,4 +23,11 @@ public class TransactionRepo(MyDatabaseConnection dc) : ITransactionRepo
     {
         await dc.InsertAsync(transaction);
     }
+
+    public async Task<List<HolidayTransaction>> GetByRequestId(Guid requestId)
+    {
+        return await dc.GetTable<HolidayTransaction>()
+            .Where(t => t.HolidayRequestId == requestId)
+            .ToListAsync();
+    }
 }

@@ -208,17 +208,66 @@ public class RequestService(
 
     public async Task CancelRequestAsync(Guid requestId, string userId)
     {
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new ValidationException("User id is required.");
+        
         var request = await GetById(requestId);
 
         if (request.UserId != userId)
             throw new ValidationException("You can only cancel your own requests.");
 
-        if (request.Status != HolidayRequestStatus.Pending)
-            throw new ValidationException("Only pending requests can be cancelled.");
+        if (request.Status != HolidayRequestStatus.Pending && request.Status != HolidayRequestStatus.Approved)
+            throw new ValidationException("Only pending or approved requests can be cancelled.");
 
-        request.Status = HolidayRequestStatus.Cancelled;
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
-        await repo.Update(request);
+        if (request.Status == HolidayRequestStatus.Approved &&
+            request.StartDate <= today)
+            throw new ValidationException("An approved request can only be cancelled before the holiday starts.");
+
+        await unitOfWork.BeginTransactionAsync();
+        //This reverses all "used" earnings in the transaction history, since accepted requests are registered as used transactions.
+        try
+        {
+            //Only approved requests have allocated holiday transactions.
+            if (request.Status == HolidayRequestStatus.Approved)
+            {
+                var transactions = await transactionRepo.GetByRequestId(request.Id);
+
+                //This checks for used transactions. The amountHours should be negative, since used transactions use negative amounts.
+                var usedTransactions = transactions.Where(t =>
+                    t is { TransactionType: HolidayTransactionType.Used, AmountHours: < 0 });
+
+                foreach (var transaction in usedTransactions)
+                {
+                    var reversal = new HolidayTransaction
+                    {
+                        Id = Guid.NewGuid(),
+                        HolidayAccountId = transaction.HolidayAccountId,
+                        HolidayEarningId = transaction.HolidayEarningId,
+                        HolidayRequestId = request.Id,
+                        AmountHours = -transaction.AmountHours,
+                        TransactionDate = today,
+                        TransactionType = HolidayTransactionType.Adjustment,
+                        Description =
+                            $"Cancellation of holiday request ({request.StartDate:dd-MM-yyyy} to {request.EndDate:dd-MM-yyyy})"
+                    };
+
+                    await transactionRepo.Insert(reversal);
+                }
+            }
+
+            request.Status = HolidayRequestStatus.Cancelled;
+
+            await repo.Update(request);
+
+            await unitOfWork.CommitTransactionAsync();
+        }
+        catch
+        {
+            await unitOfWork.RollbackTransactionAsync();
+            throw;
+        }
     }
 
     private async Task ValidateAugust31Balances(

@@ -20,4 +20,12 @@ public class TransactionRepoStub : ITransactionRepo
         Transactions.Add(transaction);
         return Task.CompletedTask;
     }
+
+    public async Task<List<HolidayTransaction>> GetByRequestId(Guid requestId)
+    {
+        return await Task.FromResult(
+            Transactions
+                .Where(t => t.HolidayRequestId == requestId)
+                .ToList());
+    }
 }
