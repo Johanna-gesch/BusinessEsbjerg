@@ -128,23 +128,6 @@ public class HolidayBalanceService(
     }
 
     /*
-     * This returns true if a user has sufficient balance.
-     */
-    public async Task<bool> HasSufficientBalance(
-        Guid accountId,
-        decimal requiredHours,
-        DateOnly date)
-    {
-        if (requiredHours < 0)
-            throw new ValidationException(
-                "Required hours can't be negative.");
-
-        var availableBalance = await GetAvailableBalance(accountId, date);
-
-        return availableBalance >= requiredHours;
-    }
-
-    /*
      * This method determines which individual earnings should cover an approved holiday request.
      * The hours that expire first are used first.
      */
