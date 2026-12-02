@@ -49,7 +49,8 @@ public class RequestServiceTests
             _transactionRepoStub,
             _accountRepoStub,
             workScheduleService,
-            earningService);
+            earningService,
+            _userRepoStub);
 
         _requestService = new RequestService(
             _repoStub,
