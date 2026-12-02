@@ -17,7 +17,8 @@ public class HolidayBalanceService(
     ITransactionRepo transactionRepo,
     IAccountRepo accountRepo,
     WorkScheduleService workScheduleService,
-    EarningService earningService)
+    EarningService earningService,
+    IUserRepo userRepo)
 {
     /*
      * This retrieves the account, its earnings and its transactions.
@@ -308,5 +309,217 @@ public class HolidayBalanceService(
         }
 
         return decimal.Round(totalBalance, 2);
+    }
+    
+    public async Task<List<ExpiringHolidayDto>> GetExpiringHolidays(string userId, DateOnly today)
+    {
+        var expiryLimit = today.AddMonths(3);
+
+        var accounts = await accountRepo.GetUserAccountsAsync(userId);
+
+        var expiringHolidays = new List<ExpiringHolidayDto>();
+
+        foreach (var account in accounts)
+        {
+            var earnings = await earningRepo.GetEarningsByUserAndAccount(
+                userId,
+                account.Id
+            );
+
+            var transactions = await transactionRepo.GetByAccount(account.Id);
+
+            var expiringEarnings = earnings.Where(e =>
+            {
+                var selectionDeadline = e.ExpiryDate.AddMonths(-2);
+
+                return e.EarnedDate <= today &&
+                       e.ExpiryDate >= today &&
+                       e.ExpiryDate <= expiryLimit &&
+                       today <= selectionDeadline;
+            });
+
+            foreach (var earning in expiringEarnings)
+            {
+                // Week 6 earnings must be available before they can be used.
+                if (account.Type == HolidayType.Week6 &&
+                    today < new DateOnly(earning.EarnedDate.Year + 1, 5, 1))
+                {
+                    continue;
+                }
+
+                var remainingHours = CalculateRemainingHours(
+                    earning,
+                    transactions,
+                    today,
+                    includeUsedTransactions: true,
+                    includeFutureReservations: true
+                );
+
+                if (remainingHours <= 0)
+                    continue;
+
+                // Convert the remaining hours proportionally into days.
+                var remainingDays = earning.EarnedHours > 0
+                    ? remainingHours * earning.EarnedDays / earning.EarnedHours
+                    : 0;
+
+                expiringHolidays.Add(new ExpiringHolidayDto(
+                    earning.ExpiryDate,
+                    earning.ExpiryDate.AddMonths(-2),
+                    decimal.Round(remainingDays, 2),
+                    decimal.Round(remainingHours, 2)
+                ));
+            }
+        }
+
+        return expiringHolidays
+            .GroupBy(e => e.ExpiryDate)
+            .Select(group => new ExpiringHolidayDto(
+                group.Key,
+                group.Key.AddMonths(-2),
+                decimal.Round(group.Sum(e => e.RemainingDays), 2),
+                decimal.Round(group.Sum(e => e.RemainingHours), 2)
+            ))
+            .OrderBy(e => e.ExpiryDate)
+            .ToList();
+    }
+    
+    public async Task<List<ExpiringHolidayReminderForAccountantDto>> GetHolidayExpiryRemindersForAccountant(DateOnly today)
+    {
+        // Retrieve all active employees and their holiday accounts.
+        var users = await userRepo.GetAll();
+        var accounts = await accountRepo.GetAllAsync();
+
+        if (accounts.Count == 0)
+            return new List<ExpiringHolidayReminderForAccountantDto>();
+
+        // Create lookups so we can find the account and employee for each earning.
+        var usersById = users.ToDictionary(u => u.UserId);
+        var accountsById = accounts.ToDictionary(a => a.Id);
+
+        var accountIds = accounts
+            .Select(a => a.Id)
+            .ToList();
+
+        // Retrieve earnings that could potentially expire within the reminder period.
+        // The extra three days allow for differences caused by AddMonths()
+        // around the end of February. We apply the exact two-month rule below.
+        var latestExpiryDate = today.AddMonths(2).AddDays(3);
+
+        var earnings = await earningRepo.GetExpiringEarnings(
+            accountIds,
+            today,
+            latestExpiryDate
+        );
+
+        if (earnings.Count == 0)
+            return new List<ExpiringHolidayReminderForAccountantDto>();
+
+        // Retrieve all transactions belonging to the relevant earnings.
+        var earningIds = earnings
+            .Select(e => e.Id)
+            .ToList();
+
+        var transactions = await transactionRepo.GetByEarningIds(
+            earningIds,
+            today
+        );
+
+        // Group transactions once, instead of filtering the full list for every earning.
+        var transactionsByEarning = transactions
+            .Where(t => t.HolidayEarningId.HasValue)
+            .GroupBy(t => t.HolidayEarningId!.Value)
+            .ToDictionary(
+                group => group.Key,
+                group => group.ToList()
+            );
+
+        var reminders = new List<ExpiringHolidayReminderForAccountantDto>();
+
+        foreach (var earning in earnings)
+        {
+            // Find the account belonging to this earning.
+            if (!accountsById.TryGetValue(
+                    earning.HolidayAccountId,
+                    out var account))
+            {
+                continue;
+            }
+
+            // Find the employee belonging to this earning.
+            if (!usersById.TryGetValue(
+                    earning.UserId,
+                    out var user))
+            {
+                continue;
+            }
+
+            // Only show reminders from exactly two months before expiry.
+            if (today < earning.ExpiryDate.AddMonths(-2) ||
+                today > earning.ExpiryDate)
+            {
+                continue;
+            }
+
+            // Week 6 earnings must be available before they can be used.
+            if (account.Type == HolidayType.Week6 &&
+                today < new DateOnly(earning.EarnedDate.Year + 1, 5, 1))
+            {
+                continue;
+            }
+
+            // Get the transactions belonging to this specific earning.
+            transactionsByEarning.TryGetValue(
+                earning.Id,
+                out var earningTransactions
+            );
+
+            earningTransactions ??= new List<HolidayTransaction>();
+
+            var remainingHours = CalculateRemainingHours(
+                earning,
+                earningTransactions,
+                today,
+                includeUsedTransactions: true,
+                includeFutureReservations: true
+            );
+
+            // Only show earnings that still have hours remaining.
+            if (remainingHours <= 0)
+                continue;
+
+            // Convert the remaining hours proportionally into days.
+            var remainingDays = earning.EarnedHours > 0
+                ? remainingHours * earning.EarnedDays / earning.EarnedHours
+                : 0;
+
+            reminders.Add(new ExpiringHolidayReminderForAccountantDto(
+                user.UserId,
+                user.Username,
+                earning.ExpiryDate,
+                decimal.Round(remainingDays, 2),
+                decimal.Round(remainingHours, 2)
+            ));
+        }
+
+        // Combine earnings belonging to the same employee
+        // and having the same expiry date.
+        return reminders
+            .GroupBy(r => new
+            {
+                r.UserId,
+                r.UserName,
+                r.ExpiryDate
+            })
+            .Select(group => new ExpiringHolidayReminderForAccountantDto(
+                group.Key.UserId,
+                group.Key.UserName,
+                group.Key.ExpiryDate,
+                decimal.Round(group.Sum(r => r.RemainingDays), 2),
+                decimal.Round(group.Sum(r => r.RemainingHours), 2)
+            ))
+            .OrderBy(r => r.ExpiryDate)
+            .ThenBy(r => r.UserName)
+            .ToList();
     }
 }

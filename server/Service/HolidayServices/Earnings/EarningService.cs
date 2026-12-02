@@ -204,11 +204,9 @@ public class EarningService(
 
     private DateOnly CalculateWeek6ExpiryDate(DateOnly earnedDate)
     {
-        int expiryYear = earnedDate.Year + 2;
-
-        return new DateOnly(expiryYear, 4, 30);
+        return new DateOnly(earnedDate.Year + 2, 4, 30);
     }
-
+    
     public async Task<decimal> CalculateProjectedEarnings(
         string userId,
         Guid accountId,

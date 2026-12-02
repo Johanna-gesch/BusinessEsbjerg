@@ -26,10 +26,6 @@ public class EarningsBackgroundService(
                 logger.LogInformation("Starting monthly earnings processing.");
 
                 await earningService.ProcessMonthlyEarnings(stoppingToken);
-                
-                await earningService.ProcessMonthlyEarnings(
-                    stoppingToken
-                );
 
                 logger.LogInformation(
                     "Monthly earnings processing completed."

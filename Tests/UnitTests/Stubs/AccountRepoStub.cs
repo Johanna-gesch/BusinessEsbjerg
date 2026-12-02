@@ -27,4 +27,9 @@ public class AccountRepoStub : IAccountRepo
 
         return Task.FromResult(accounts);
     }
+
+    public Task<List<HolidayAccount>> GetAllAsync()
+    {
+        throw new NotImplementedException();
+    }
 }

@@ -35,4 +35,17 @@ public class TransactionRepo(MyDatabaseConnection dc) : ITransactionRepo
     {
         await dc.UpdateAsync(transaction);
     }
+    
+    public async Task<List<HolidayTransaction>> GetByEarningIds(
+        List<Guid> earningIds,
+        DateOnly date)
+    {
+        return await dc.HolidayTransactions
+            .Where(t =>
+                t.HolidayEarningId != null &&
+                earningIds.Contains(t.HolidayEarningId.Value) &&
+                (t.TransactionDate <= date ||
+                 t.TransactionType == HolidayTransactionType.Reserved))
+            .ToListAsync();
+    }
 }

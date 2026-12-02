@@ -12,85 +12,85 @@ namespace Tests.UnitTests;
 
 public class HolidayBalanceServiceTests
 {
-    private readonly string userId = "test-user";
-    private readonly Guid accountId = Guid.NewGuid();
-    private readonly Guid earningId = Guid.NewGuid();
+    private const string UserId = "test-user";
+    private readonly Guid _accountId = Guid.NewGuid();
+    private readonly Guid _earningId = Guid.NewGuid();
 
-    private readonly DateOnly today =
+    private readonly DateOnly _today =
         DateOnly.FromDateTime(DateTime.Today);
 
-    private readonly AccountRepoStub accountRepo;
-    private readonly EarningRepoStub earningRepo;
-    private readonly TransactionRepoStub transactionRepo;
-    private readonly WorkScheduleRepoStub workScheduleRepo;
-    private readonly UserRepoStub userRepo;
+    private readonly AccountRepoStub _accountRepo;
+    private readonly EarningRepoStub _earningRepo;
+    private readonly TransactionRepoStub _transactionRepo;
+    private readonly WorkScheduleRepoStub _workScheduleRepo;
 
-    private readonly HolidayBalanceService service;
+    private readonly HolidayBalanceService _service;
 
     public HolidayBalanceServiceTests()
     {
-        accountRepo = new AccountRepoStub();
-        earningRepo = new EarningRepoStub();
-        transactionRepo = new TransactionRepoStub();
-        workScheduleRepo = new WorkScheduleRepoStub();
-        userRepo = new UserRepoStub();
+        _accountRepo = new AccountRepoStub();
+        _earningRepo = new EarningRepoStub();
+        _transactionRepo = new TransactionRepoStub();
+        _workScheduleRepo = new WorkScheduleRepoStub();
+        var userRepo = new UserRepoStub();
 
         var workScheduleService = new WorkScheduleService(
-            workScheduleRepo,
+            _workScheduleRepo,
             userRepo);
 
         var earningService = new EarningService(
             new EarningCalculator(),
-            earningRepo,
-            accountRepo,
+            _earningRepo,
+            _accountRepo,
             userRepo,
-            workScheduleRepo);
+            _workScheduleRepo);
 
-        service = new HolidayBalanceService(
-            earningRepo,
-            transactionRepo,
-            accountRepo,
+        _service = new HolidayBalanceService(
+            _earningRepo,
+            _transactionRepo,
+            _accountRepo,
             workScheduleService,
-            earningService);
+            earningService,
+            userRepo);
     }
 
     [Fact]
     public async Task GetAvailableBalance_IncludesFutureReservations()
     {
         // Arrange
-        var futureDate = today.AddDays(7);
+        var futureDate = _today.AddDays(7);
 
-        accountRepo.Accounts.Add(new HolidayAccount
+        _accountRepo.Accounts.Add(new HolidayAccount
         {
-            Id = accountId,
-            UserId = userId,
+            Id = _accountId,
+            UserId = UserId,
             Type = HolidayType.Week1_5
         });
 
-        earningRepo.AddEarning(new HolidayEarning
+        _earningRepo.AddEarning(new HolidayEarning
         {
-            Id = earningId,
-            HolidayAccountId = accountId,
-            UserId = userId,
-            EarnedDate = today.AddMonths(-1),
+            Id = _earningId,
+            HolidayAccountId = _accountId,
+            UserId = UserId,
+            EarnedDate = _today.AddMonths(-1),
             EarnedHours = 37,
-            ExpiryDate = today.AddYears(1)
+            ExpiryDate = _today.AddYears(1)
         });
 
-        transactionRepo.Transactions.Add(new HolidayTransaction
+        _transactionRepo.Transactions.Add(new HolidayTransaction
         {
             Id = Guid.NewGuid(),
-            HolidayAccountId = accountId,
-            HolidayEarningId = earningId,
+            HolidayAccountId = _accountId,
+            HolidayEarningId = _earningId,
             AmountHours = -10,
             TransactionDate = futureDate,
             TransactionType = HolidayTransactionType.Reserved
         });
 
         // Act
-        var balance = await service.GetAvailableBalance(
-            accountId,
-            today);
+        var balance = await _service.GetAvailableBalance(
+            _accountId,
+            _today);
 
         // Assert
         Assert.Equal(27m, balance);
@@ -100,14 +100,14 @@ public class HolidayBalanceServiceTests
     public async Task GetProjectedBalance_BeforeReservationDate()
     {
         // Arrange
-        var reservationDate = today.AddDays(7);
+        var reservationDate = _today.AddDays(7);
 
         ArrangeProjectedBalanceData(reservationDate);
 
         // Act
-        var balance = await service.GetProjectedBalance(
-            accountId,
-            today);
+        var balance = await _service.GetProjectedBalance(
+            _accountId,
+            _today);
 
         // Assert
         Assert.Equal(37m, balance);
@@ -117,13 +117,13 @@ public class HolidayBalanceServiceTests
     public async Task GetProjectedBalance_OnReservationDate()
     {
         // Arrange
-        var reservationDate = today.AddDays(7);
+        var reservationDate = _today.AddDays(7);
 
         ArrangeProjectedBalanceData(reservationDate);
 
         // Act
-        var balance = await service.GetProjectedBalance(
-            accountId,
+        var balance = await _service.GetProjectedBalance(
+            _accountId,
             reservationDate);
 
         // Assert
@@ -135,43 +135,43 @@ public class HolidayBalanceServiceTests
     public async Task GetAvailableBalance_AfterReservationConversion()
     {
         // Arrange
-        var holidayStartDate = today.AddDays(7);
+        var holidayStartDate = _today.AddDays(7);
 
-        accountRepo.Accounts.Add(new HolidayAccount
+        _accountRepo.Accounts.Add(new HolidayAccount
         {
-            Id = accountId,
-            UserId = userId,
+            Id = _accountId,
+            UserId = UserId,
             Type = HolidayType.Week1_5
         });
 
-        earningRepo.AddEarning(new HolidayEarning
+        _earningRepo.AddEarning(new HolidayEarning
         {
-            Id = earningId,
-            HolidayAccountId = accountId,
-            UserId = userId,
-            EarnedDate = today.AddMonths(-1),
+            Id = _earningId,
+            HolidayAccountId = _accountId,
+            UserId = UserId,
+            EarnedDate = _today.AddMonths(-1),
             EarnedHours = 37,
-            ExpiryDate = today.AddYears(1)
+            ExpiryDate = _today.AddYears(1)
         });
 
         var transaction = new HolidayTransaction
         {
             Id = Guid.NewGuid(),
-            HolidayAccountId = accountId,
-            HolidayEarningId = earningId,
+            HolidayAccountId = _accountId,
+            HolidayEarningId = _earningId,
             AmountHours = -10,
             TransactionDate = holidayStartDate,
             TransactionType = HolidayTransactionType.Reserved
         };
 
-        transactionRepo.Transactions.Add(transaction);
+        _transactionRepo.Transactions.Add(transaction);
 
         // Simulate the background service converting the reservation.
         transaction.TransactionType = HolidayTransactionType.Used;
 
         // Act
-        var balance = await service.GetAvailableBalance(
-            accountId,
+        var balance = await _service.GetAvailableBalance(
+            _accountId,
             holidayStartDate);
 
         // Assert
@@ -183,28 +183,28 @@ public class HolidayBalanceServiceTests
      private void ArrangeProjectedBalanceData(DateOnly reservationDate)
     {
         // Create account
-        accountRepo.Accounts.Add(new HolidayAccount
+        _accountRepo.Accounts.Add(new HolidayAccount
         {
-            Id = accountId,
-            UserId = userId,
+            Id = _accountId,
+            UserId = UserId,
             Type = HolidayType.Week1_5
         });
 
         // Create existing earnings
-        earningRepo.AddEarning(new HolidayEarning
+        _earningRepo.AddEarning(new HolidayEarning
         {
-            Id = earningId,
-            HolidayAccountId = accountId,
-            UserId = userId,
-            EarnedDate = today.AddMonths(-1),
+            Id = _earningId,
+            HolidayAccountId = _accountId,
+            UserId = UserId,
+            EarnedDate = _today.AddMonths(-1),
             EarnedHours = 37,
-            ExpiryDate = today.AddYears(1)
+            ExpiryDate = _today.AddYears(1)
         });
 
         // Add zero-hour earnings for each month in the
         // projection period so EarningService doesn't
         // calculate additional projected earnings.
-        var monthStart = new DateOnly(today.Year, today.Month, 1);
+        var monthStart = new DateOnly(_today.Year, _today.Month, 1);
         var lastMonth = new DateOnly(
             reservationDate.Year,
             reservationDate.Month,
@@ -212,11 +212,11 @@ public class HolidayBalanceServiceTests
 
         while (monthStart <= lastMonth)
         {
-            earningRepo.AddEarning(new HolidayEarning
+            _earningRepo.AddEarning(new HolidayEarning
             {
                 Id = Guid.NewGuid(),
-                HolidayAccountId = accountId,
-                UserId = userId,
+                HolidayAccountId = _accountId,
+                UserId = UserId,
                 EarnedDate = monthStart,
                 EarnedHours = 0,
                 ExpiryDate = monthStart.AddYears(1)
@@ -226,11 +226,11 @@ public class HolidayBalanceServiceTests
         }
 
         // EarningService requires schedule history
-        workScheduleRepo.History.Add(new WorkScheduleHistory
+        _workScheduleRepo.History.Add(new WorkScheduleHistory
         {
             Id = Guid.NewGuid(),
-            UserId = userId,
-            EffectiveFrom = today.AddYears(-1),
+            UserId = UserId,
+            EffectiveFrom = _today.AddYears(-1),
             MondayHours = 7.4m,
             TuesdayHours = 7.4m,
             WednesdayHours = 7.4m,
@@ -239,11 +239,11 @@ public class HolidayBalanceServiceTests
         });
 
         // Create future reservation
-        transactionRepo.Transactions.Add(new HolidayTransaction
+        _transactionRepo.Transactions.Add(new HolidayTransaction
         {
             Id = Guid.NewGuid(),
-            HolidayAccountId = accountId,
-            HolidayEarningId = earningId,
+            HolidayAccountId = _accountId,
+            HolidayEarningId = _earningId,
             AmountHours = -10,
             TransactionDate = reservationDate,
             TransactionType = HolidayTransactionType.Reserved

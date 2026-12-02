@@ -1,8 +1,5 @@
 import "./index.css";
-import { BrowserRouter, Routes, Route, useNavigate} from "react-router-dom";
-import apiClient from "@/services/ApiClient.ts";
-import {useState} from "react";
-import type {User} from "@/api/Api.ts";
+import { useNavigate} from "react-router-dom";
 
 
 export function App() {

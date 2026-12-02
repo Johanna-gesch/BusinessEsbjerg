@@ -47,4 +47,9 @@ public class TransactionRepoStub : ITransactionRepo
 
         return Task.CompletedTask;
     }
+
+    public Task<List<HolidayTransaction>> GetByEarningIds(List<Guid> earningIds, DateOnly date)
+    {
+        throw new NotImplementedException();
+    }
 }
