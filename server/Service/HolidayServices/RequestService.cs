@@ -189,6 +189,7 @@ public class RequestService(
                 // HolidayRequestId.
                 transaction.HolidayRequestId = request.Id;
                 transaction.TransactionType = HolidayTransactionType.Reserved;
+                transaction.TransactionDate = request.StartDate;
                 transaction.Description =
                     $"Holiday request ({request.StartDate:dd-MM-yyyy} to {request.EndDate:dd-MM-yyyy})";
                 

@@ -37,13 +37,14 @@ public class HolidayBalanceService(
         var account = await accountRepo.GetByIdAsync(accountId)
                       ?? throw new NotFoundException("Holiday account not found.");
 
-        return await CalculateBalance(account, date, includeUsedTransactions: true);
+        return await CalculateBalance(account, date, includeUsedTransactions: true, includeFutureReservations: true);
     }
 
     private async Task<decimal> CalculateBalance(
         HolidayAccount account,
         DateOnly date,
-        bool includeUsedTransactions)
+        bool includeUsedTransactions,
+        bool includeFutureReservations)
     {
         var earnings = await earningRepo.GetEarningsByUserAndAccount(account.UserId, account.Id);
 
@@ -65,7 +66,7 @@ public class HolidayBalanceService(
                 continue;
             }
 
-            balance += CalculateRemainingHours(earning, transactions, date, includeUsedTransactions);
+            balance += CalculateRemainingHours(earning, transactions, date, includeUsedTransactions, includeFutureReservations);
         }
 
         return decimal.Round(balance, 2);
@@ -112,15 +113,17 @@ public class HolidayBalanceService(
         HolidayEarning earning,
         List<HolidayTransaction> transactions,
         DateOnly date,
-        bool includeUsedTransactions)
+        bool includeUsedTransactions,
+        bool includeFutureReservations)
     {
         var relatedTransactions = transactions.Where(t =>
             t.HolidayEarningId == earning.Id &&
-            t.TransactionDate <= date &&
-            t.TransactionType != HolidayTransactionType.Earned && 
+            t.TransactionType != HolidayTransactionType.Earned &&
+            (t.TransactionType == HolidayTransactionType.Reserved
+                ? includeFutureReservations || t.TransactionDate <= date
+                : t.TransactionDate <= date) &&
             (includeUsedTransactions ||
-             t.TransactionType != HolidayTransactionType.Used)
-            );
+             t.TransactionType != HolidayTransactionType.Used));
 
         var transactionHours = relatedTransactions.Sum(t => t.AmountHours);
 
@@ -183,7 +186,7 @@ public class HolidayBalanceService(
             {
                 Earning = e,
                 RemainingHours = CalculateRemainingHours(
-                    e, transactions, date, includeUsedTransactions: true)
+                    e, transactions, date, includeUsedTransactions: true, includeFutureReservations: true)
             })
             .Where(x => x.RemainingHours > 0);
 
@@ -262,11 +265,13 @@ public class HolidayBalanceService(
         var account = await accountRepo.GetByIdAsync(accountId)
                       ?? throw new NotFoundException("Holiday account not found.");
 
-        // Calculate actual balance, excluding Used transactions.
+        // Calculate actual balance, including future reservations, whose
+        // transaction date is on or before the checkpoint.
         var actualBalance = await CalculateBalance(
             account,
             checkpoint,
-            includeUsedTransactions: false
+            includeUsedTransactions: true,
+            includeFutureReservations: false
         );
 
         // Add earnings that have not yet been recorded.
