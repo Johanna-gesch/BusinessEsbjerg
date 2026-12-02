@@ -44,7 +44,8 @@ public class HolidayBalanceService(
         HolidayAccount account,
         DateOnly date,
         bool includeUsedTransactions,
-        bool includeFutureReservations)
+        bool includeFutureReservations,
+        bool excludeRequestTransactions = false)
     {
         var earnings = await earningRepo.GetEarningsByUserAndAccount(account.UserId, account.Id);
 
@@ -66,7 +67,7 @@ public class HolidayBalanceService(
                 continue;
             }
 
-            balance += CalculateRemainingHours(earning, transactions, date, includeUsedTransactions, includeFutureReservations);
+            balance += CalculateRemainingHours(earning, transactions, date, includeUsedTransactions, includeFutureReservations, excludeRequestTransactions);
         }
 
         return decimal.Round(balance, 2);
@@ -114,11 +115,13 @@ public class HolidayBalanceService(
         List<HolidayTransaction> transactions,
         DateOnly date,
         bool includeUsedTransactions,
-        bool includeFutureReservations)
+        bool includeFutureReservations,
+        bool excludeRequestTransactions = false)
     {
         var relatedTransactions = transactions.Where(t =>
             t.HolidayEarningId == earning.Id &&
             t.TransactionType != HolidayTransactionType.Earned &&
+            (!excludeRequestTransactions || t.HolidayRequestId == null) &&
             (t.TransactionType == HolidayTransactionType.Reserved
                 ? includeFutureReservations || t.TransactionDate <= date
                 : t.TransactionDate <= date) &&
@@ -257,7 +260,8 @@ public class HolidayBalanceService(
     
     public async Task<decimal> GetProjectedBalance(
         Guid accountId,
-        DateOnly checkpoint)
+        DateOnly checkpoint,
+        bool excludeRequestTransactions = false)
     {
         if (accountId == Guid.Empty)
             throw new ValidationException("Account id is required.");
@@ -271,7 +275,8 @@ public class HolidayBalanceService(
             account,
             checkpoint,
             includeUsedTransactions: true,
-            includeFutureReservations: false
+            includeFutureReservations: false,
+            excludeRequestTransactions: excludeRequestTransactions
         );
 
         // Add earnings that have not yet been recorded.
@@ -286,7 +291,8 @@ public class HolidayBalanceService(
     
     public async Task<decimal> GetUserProjectedBalance(
         string userId,
-        DateOnly checkpoint)
+        DateOnly checkpoint,
+        bool excludeRequestTransactions)
     {
         var accounts = await accountRepo.GetUserAccountsAsync(userId);
 
@@ -296,7 +302,8 @@ public class HolidayBalanceService(
         {
             totalBalance += await GetProjectedBalance(
                 account.Id,
-                checkpoint
+                checkpoint,
+                excludeRequestTransactions
             );
         }
 

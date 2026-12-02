@@ -312,7 +312,8 @@ public class RequestService(
             var projectedBalance =
                 await holidayBalanceService.GetUserProjectedBalance(
                     currentRequest.UserId,
-                    checkpoint
+                    checkpoint,
+                    excludeRequestTransactions: true
                 );
 
             decimal approvedHolidayHours = 0;
