@@ -23,6 +23,7 @@ builder.Services.AddScoped<MySeeder>();
 builder.Services.AddExceptionHandler<ProblemExceptionHandler>();
 
 builder.Services.AddHostedService<EarningsBackgroundService>();
+builder.Services.AddHostedService<ReservedTransactionBackgroundService>();
 
 builder.Services.AddControllers();
 

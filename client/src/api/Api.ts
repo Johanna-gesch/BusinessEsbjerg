@@ -37,6 +37,7 @@ export enum HolidayTransactionType {
   TransferredOut = 3,
   PaidOut = 4,
   Adjustment = 5,
+  Reserved = 6,
 }
 
 export enum HolidayType {

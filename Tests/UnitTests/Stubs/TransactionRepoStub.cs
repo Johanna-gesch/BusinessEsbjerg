@@ -29,6 +29,25 @@ public class TransactionRepoStub : ITransactionRepo
                 .ToList());
     }
 
+    public Task Update(HolidayTransaction transaction)
+    {
+        var existing = Transactions.SingleOrDefault(
+            t => t.Id == transaction.Id);
+
+        if (existing == null)
+            throw new InvalidOperationException("Transaction not found.");
+
+        existing.HolidayAccountId = transaction.HolidayAccountId;
+        existing.HolidayEarningId = transaction.HolidayEarningId;
+        existing.HolidayRequestId = transaction.HolidayRequestId;
+        existing.AmountHours = transaction.AmountHours;
+        existing.TransactionDate = transaction.TransactionDate;
+        existing.TransactionType = transaction.TransactionType;
+        existing.Description = transaction.Description;
+
+        return Task.CompletedTask;
+    }
+
     public Task<List<HolidayTransaction>> GetByEarningIds(List<Guid> earningIds, DateOnly date)
     {
         throw new NotImplementedException();

@@ -47,5 +47,16 @@ public class RequestRepoStub : IRequestRepo
             _holidayRequests
                 .Where(hr => hr.UserId == id)
                 .ToList());
-    } 
+    }
+
+    public async Task<List<HolidayRequest>> GetApprovedRequestsStartingOnOrBefore(DateOnly date)
+    {
+        var requests = _holidayRequests
+            .Where(r =>
+                r.Status == HolidayRequestStatus.Approved &&
+                r.StartDate <= date)
+            .ToList();
+
+        return await Task.FromResult(requests);
+    }
 }

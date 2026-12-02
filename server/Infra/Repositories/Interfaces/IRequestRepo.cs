@@ -9,4 +9,5 @@ public interface IRequestRepo
     Task Update(HolidayRequest request);
     Task<List<HolidayRequest>> GetAll();
     Task<List<HolidayRequest>> GetByUserId(string id);
+    Task<List<HolidayRequest>> GetApprovedRequestsStartingOnOrBefore(DateOnly date);
 }
