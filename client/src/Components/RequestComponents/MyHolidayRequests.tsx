@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 import {
-    type HolidayRequest,
+    type HolidayRequestDto,
     HolidayRequestStatus,
 } from "@/api/Api.ts";
 import apiClient from "@/services/ApiClient.ts";
@@ -39,7 +39,7 @@ function getStatusClass(status: HolidayRequestStatus): string {
 }
 
 export function MyHolidayRequests() {
-    const [requests, setRequests] = useState<HolidayRequest[]>([]);
+    const [requests, setRequests] = useState<HolidayRequestDto[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [cancellingId, setCancellingId] = useState<string | null>(null);
