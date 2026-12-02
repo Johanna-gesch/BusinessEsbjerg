@@ -28,4 +28,9 @@ public class TransactionRepoStub : ITransactionRepo
                 .Where(t => t.HolidayRequestId == requestId)
                 .ToList());
     }
+
+    public Task<List<HolidayTransaction>> GetByEarningIds(List<Guid> earningIds, DateOnly date)
+    {
+        throw new NotImplementedException();
+    }
 }

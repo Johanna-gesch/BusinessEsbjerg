@@ -27,4 +27,9 @@ public class AccountRepo(MyDatabaseConnection dc) : IAccountRepo
             .Where(ha => ha.UserId == userId)
             .ToListAsync();
     }
+    
+    public async Task<List<HolidayAccount>> GetAllAsync()
+    {
+        return await dc.HolidayAccounts.ToListAsync();
+    }
 }

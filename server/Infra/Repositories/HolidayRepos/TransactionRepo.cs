@@ -30,4 +30,16 @@ public class TransactionRepo(MyDatabaseConnection dc) : ITransactionRepo
             .Where(t => t.HolidayRequestId == requestId)
             .ToListAsync();
     }
+    
+    public async Task<List<HolidayTransaction>> GetByEarningIds(
+        List<Guid> earningIds,
+        DateOnly date)
+    {
+        return await dc.HolidayTransactions
+            .Where(t =>
+                t.HolidayEarningId != null &&
+                earningIds.Contains(t.HolidayEarningId.Value) &&
+                t.TransactionDate <= date)
+            .ToListAsync();
+    }
 }

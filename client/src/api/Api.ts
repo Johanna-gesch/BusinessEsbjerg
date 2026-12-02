@@ -97,6 +97,28 @@ export interface EmployeebalanceDto {
   totalHours: number;
 }
 
+export interface ExpiringHolidayDto {
+  /** @format date */
+  expiryDate: string;
+  /** @format date */
+  selectionDeadline: string;
+  /** @format decimal */
+  remainingDays: number;
+  /** @format decimal */
+  remainingHours: number;
+}
+
+export interface ExpiringHolidayReminderForAccountantDto {
+  userId: string;
+  userName: string;
+  /** @format date */
+  expiryDate: string;
+  /** @format decimal */
+  remainingDays: number;
+  /** @format decimal */
+  remainingHours: number;
+}
+
 export interface CalendarDayDTO {
   /** @format guid */
   id: string;
@@ -678,6 +700,42 @@ export class Api<
         path: `/GetAvailableBalance`,
         method: "GET",
         query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+  };
+  getExpiringHolidays = {
+    /**
+     * No description
+     *
+     * @tags Account
+     * @name AccountGetExpiringHolidays
+     * @request GET:/GetExpiringHolidays
+     * @secure
+     */
+    accountGetExpiringHolidays: (params: RequestParams = {}) =>
+      this.request<ExpiringHolidayDto[], any>({
+        path: `/GetExpiringHolidays`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+  };
+  getHolidayExpiryReminders = {
+    /**
+     * No description
+     *
+     * @tags Account
+     * @name AccountGetHolidayExpiryReminders
+     * @request GET:/GetHolidayExpiryReminders
+     * @secure
+     */
+    accountGetHolidayExpiryReminders: (params: RequestParams = {}) =>
+      this.request<ExpiringHolidayReminderForAccountantDto[], any>({
+        path: `/GetHolidayExpiryReminders`,
+        method: "GET",
         secure: true,
         format: "json",
         ...params,
