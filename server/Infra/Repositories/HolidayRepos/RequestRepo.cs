@@ -38,4 +38,12 @@ public class RequestRepo(MyDatabaseConnection dc) : IRequestRepo
             .Where(hr => hr.UserId == id)
             .ToListAsync();
     }
+
+    public async Task<List<HolidayRequest>> GetApprovedRequestsStartingOnOrBefore(DateOnly date)
+    {
+        return await dc.GetTable<HolidayRequest>()
+            .Where(r =>
+                r.Status == HolidayRequestStatus.Approved &&
+                r.StartDate <= date)
+            .ToListAsync();    }
 }

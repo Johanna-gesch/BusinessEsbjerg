@@ -57,6 +57,8 @@ public static class AuthenticationExtensions
         
         services.AddScoped<IAuthenticationService, AuthenticationService>();
 
+        services.AddScoped<ReservedTransactionService>();
+
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
             {
