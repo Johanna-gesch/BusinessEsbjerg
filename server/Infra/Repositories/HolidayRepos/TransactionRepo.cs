@@ -30,4 +30,9 @@ public class TransactionRepo(MyDatabaseConnection dc) : ITransactionRepo
             .Where(t => t.HolidayRequestId == requestId)
             .ToListAsync();
     }
+
+    public async Task Update(HolidayTransaction transaction)
+    {
+        await dc.UpdateAsync(transaction);
+    }
 }

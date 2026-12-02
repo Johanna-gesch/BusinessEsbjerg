@@ -28,4 +28,23 @@ public class TransactionRepoStub : ITransactionRepo
                 .Where(t => t.HolidayRequestId == requestId)
                 .ToList());
     }
+
+    public Task Update(HolidayTransaction transaction)
+    {
+        var existing = Transactions.SingleOrDefault(
+            t => t.Id == transaction.Id);
+
+        if (existing == null)
+            throw new InvalidOperationException("Transaction not found.");
+
+        existing.HolidayAccountId = transaction.HolidayAccountId;
+        existing.HolidayEarningId = transaction.HolidayEarningId;
+        existing.HolidayRequestId = transaction.HolidayRequestId;
+        existing.AmountHours = transaction.AmountHours;
+        existing.TransactionDate = transaction.TransactionDate;
+        existing.TransactionType = transaction.TransactionType;
+        existing.Description = transaction.Description;
+
+        return Task.CompletedTask;
+    }
 }

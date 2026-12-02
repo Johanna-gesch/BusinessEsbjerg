@@ -188,6 +188,7 @@ public class RequestService(
                 // Now all allocations belonging to the same request, share the same 
                 // HolidayRequestId.
                 transaction.HolidayRequestId = request.Id;
+                transaction.TransactionType = HolidayTransactionType.Reserved;
                 transaction.Description =
                     $"Holiday request ({request.StartDate:dd-MM-yyyy} to {request.EndDate:dd-MM-yyyy})";
                 
@@ -226,19 +227,19 @@ public class RequestService(
             throw new ValidationException("An approved request can only be cancelled before the holiday starts.");
 
         await unitOfWork.BeginTransactionAsync();
-        //This reverses all "used" earnings in the transaction history, since accepted requests are registered as used transactions.
+        //This reverses all reserved earnings in the transaction history.
         try
         {
-            //Only approved requests have allocated holiday transactions.
+            //Only approved requests have reserverd holiday transactions.
             if (request.Status == HolidayRequestStatus.Approved)
             {
                 var transactions = await transactionRepo.GetByRequestId(request.Id);
 
-                //This checks for used transactions. The amountHours should be negative, since used transactions use negative amounts.
-                var usedTransactions = transactions.Where(t =>
-                    t is { TransactionType: HolidayTransactionType.Used, AmountHours: < 0 });
+                //This checks for reserved transactions. The amountHours should be negative, since reserved transactions use negative amounts.
+                var reservedTransactions = transactions.Where(t =>
+                    t is { TransactionType: HolidayTransactionType.Reserved, AmountHours: < 0 });
 
-                foreach (var transaction in usedTransactions)
+                foreach (var transaction in reservedTransactions)
                 {
                     var reversal = new HolidayTransaction
                     {
