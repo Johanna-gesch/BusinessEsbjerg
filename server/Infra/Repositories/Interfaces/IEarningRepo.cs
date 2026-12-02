@@ -10,5 +10,8 @@ public interface IEarningRepo
     
     Task<bool> EarningsExist(Guid accountId, DateOnly earnedDate);
 
-    
+    Task<List<HolidayEarning>> GetExpiringEarnings(
+        List<Guid> accountIds,
+        DateOnly today,
+        DateOnly latestExpiryDate);
 }

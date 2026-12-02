@@ -7,6 +7,7 @@ import {WorkScheduleCard} from "@/Components/WorkScheduleComponents/WorkSchedule
 import {EarningsComponent} from "@/Components/EarningsComponent/EarningsComponent.tsx";
 import {MyHolidayRequests} from "@/Components/RequestComponents/MyHolidayRequests.tsx";
 import {TransactionHistory} from "@/Components/TransactionHistory.tsx";
+import { ExpiringHolidaysPopup } from "@/Components/AccountComponents/ExpiringHolidaysPopup";
 
 export function Dashboard() {
     const navigate = useNavigate();
@@ -22,6 +23,9 @@ export function Dashboard() {
 
     return (
         <main className="page-shell dashboard-page">
+
+            <ExpiringHolidaysPopup />
+
             <header className="dashboard-header">
                 <h1>HI {user.username}!</h1>
 

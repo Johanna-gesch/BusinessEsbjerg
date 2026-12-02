@@ -1,7 +1,9 @@
-﻿using Infra.Entities.HolidayTracking.Accounts;
+﻿using System.Security.Claims;
+using Infra.Entities.HolidayTracking.Accounts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Service.DTOs;
+using Service.DTOs.HolidayDTOs;
 using Service.HolidayServices;
 
 namespace API.Controllers;
@@ -42,5 +44,34 @@ public class AccountController(AccountService service, AccountOverviewService ov
     {
         var balance = await holidayBalanceService.GetAvailableBalance(accountId, date);
         return Ok(balance);
+    }
+    
+    [Authorize]
+    [HttpGet(nameof(GetExpiringHolidays))]
+    public async Task<ActionResult<List<ExpiringHolidayDto>>> GetExpiringHolidays()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrWhiteSpace(userId))
+            return Unauthorized();
+
+        var expiringHolidays = await holidayBalanceService.GetExpiringHolidays(
+            userId,
+            DateOnly.FromDateTime(DateTime.Today)
+        );
+
+        return Ok(expiringHolidays);
+    }
+    
+    [Authorize(Roles = "Accountant")]
+    [HttpGet(nameof(GetHolidayExpiryReminders))]
+    public async Task<ActionResult<List<ExpiringHolidayReminderForAccountantDto>>>
+        GetHolidayExpiryReminders()
+    {
+        var reminders = await holidayBalanceService.GetHolidayExpiryRemindersForAccountant(
+            DateOnly.FromDateTime(DateTime.Today)
+        );
+
+        return Ok(reminders);
     }
 }

@@ -196,17 +196,15 @@ public class EarningService(
     private DateOnly CalculateWeek1_5ExpiryDate(DateOnly earnedDate)
     {
         int expiryYear = earnedDate.Month >= 9
-            ? earnedDate.Year + 2
-            : earnedDate.Year + 1;
+            ? earnedDate.Year + 1
+            : earnedDate.Year;
 
         return new DateOnly(expiryYear, 12, 31);
     }
 
     private DateOnly CalculateWeek6ExpiryDate(DateOnly earnedDate)
     {
-        int expiryYear = earnedDate.Year + 2;
-
-        return new DateOnly(expiryYear, 4, 30);
+        return new DateOnly(earnedDate.Year + 1, 4, 30);
     }
 
     public async Task<decimal> CalculateProjectedEarnings(

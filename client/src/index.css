@@ -236,3 +236,22 @@ button:disabled { cursor: not-allowed; opacity: 0.5; box-shadow: none; }
     .data-table { font-size: 0.84rem; }
     .data-table th, .data-table td { padding: 10px 9px; }
 }
+
+.expiring-popup-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.expiring-popup {
+    background: white;
+    padding: 2rem;
+    border-radius: 12px;
+    width: min(90%, 500px);
+    max-height: 85vh;
+    overflow-y: auto;
+}
