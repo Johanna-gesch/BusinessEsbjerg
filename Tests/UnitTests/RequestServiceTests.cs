@@ -199,29 +199,6 @@ public class RequestServiceTests
     // *---* UPDATE TESTS *---* //
 
     #region Update Tests
-
-    [Fact(Skip = "Approval test needs complete schedule, calendar and earning data.")]
-    public async Task Update_ValidRequest_StatusIsApproved()
-    {
-        // Arrange
-        var request = CreateRequest();
-        await _repoStub.Insert(request);
-
-        // Act
-        await _requestService.UpdateRequestStatusAsync(
-            request.Id,
-            HolidayRequestStatus.Approved);
-
-        // Assert
-        var updatedRequest = await _repoStub.GetById(request.Id);
-
-        Assert.NotNull(updatedRequest);
-        Assert.Equal(
-            HolidayRequestStatus.Approved,
-            updatedRequest.Status);
-        Assert.True(_unitOfWorkStub.TransactionStarted);
-        Assert.True(_unitOfWorkStub.TransactionCommitted);
-    }
     
     /**
      * This test does the following:
@@ -320,6 +297,20 @@ public class RequestServiceTests
             updatedRequest.Status);
 
         Assert.NotEmpty(_transactionRepoStub.Transactions);
+        var createdTransactions = _transactionRepoStub.Transactions;
+
+        Assert.All(createdTransactions, transaction =>
+        {
+            Assert.Equal(
+                HolidayTransactionType.Reserved,
+                transaction.TransactionType);
+
+            Assert.True(transaction.AmountHours < 0);
+            Assert.Equal(request.Id, transaction.HolidayRequestId);
+        });
+        Assert.Equal(
+            -37m,
+            createdTransactions.Sum(t => t.AmountHours));
 
         Assert.True(_unitOfWorkStub.TransactionStarted);
         Assert.True(_unitOfWorkStub.TransactionCommitted);
@@ -734,7 +725,7 @@ public class RequestServiceTests
             HolidayEarningId = earningId,
             HolidayRequestId = request.Id,
             AmountHours = -10m,
-            TransactionType = HolidayTransactionType.Used,
+            TransactionType = HolidayTransactionType.Reserved,
             TransactionDate = DateOnly.FromDateTime(DateTime.UtcNow)
         });
 
@@ -749,6 +740,14 @@ public class RequestServiceTests
         Assert.Equal(earningId, reversal.HolidayEarningId);
         Assert.Equal(request.Id, reversal.HolidayRequestId);
         Assert.Equal(10m, reversal.AmountHours);
+        Assert.Equal(
+            HolidayRequestStatus.Cancelled,
+            request.Status);
+
+        Assert.Equal(
+            -10m,
+            _transactionRepoStub.Transactions.Single(t =>
+                t.TransactionType == HolidayTransactionType.Reserved).AmountHours);
     }
     
     [Fact]
