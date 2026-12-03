@@ -1,5 +1,4 @@
-﻿
-using Infra;
+﻿using Infra;
 using Infra.Entities;
 using Infra.Entities.HolidayTracking.Accounts;
 using Infra.Entities.HolidayTracking.Earnings;
@@ -100,7 +99,7 @@ public class EarningServiceTests
         return decimal.Round(total, 2);
     }
 
-    #region CalculateProjectedEarnings
+    #region Calculate Projected Earnings
 
     [Fact]
     public async Task CalculateProjectedEarnings_ReturnsFutureEarnings()
@@ -337,6 +336,103 @@ public class EarningServiceTests
 
         // Assert
         await Assert.ThrowsAsync<ValidationException>(act);
+    }
+
+    [Fact]
+    public async Task CalculateProjectedEarnings_BeforeMonthEnd_DoesNotIncludeCurrentMonth()
+    {
+        // Arrange
+        AddAccounts();
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var currentMonth = new DateOnly(today.Year, today.Month, 1);
+
+        var monthStart = new DateOnly(today.Year, today.Month, 1);
+        var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+
+        var checkpoint = monthEnd.AddDays(-1);
+
+        AddSchedule(currentMonth);
+
+        var service = CreateService();
+
+        // Act
+        var result = await service.CalculateProjectedEarnings(
+            UserId,
+            _week1_5AccountId,
+            checkpoint
+        );
+
+        // Assert
+        Assert.Equal(0m, result);
+    }
+
+    [Fact]
+    public async Task CalculateProjectedEarnings_OnMonthEnd_IncludesCurrentMonth()
+    {
+        // Arrange
+        AddAccounts();
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var currentMonth = new DateOnly(today.Year, today.Month, 1);
+
+        var monthStart = new DateOnly(today.Year, today.Month, 1);
+        var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+        AddSchedule(currentMonth);
+
+        var service = CreateService();
+
+        var expected = decimal.Round(_earningCalculator.CalculateMonthlyEarnings(
+                _workScheduleRepoStub.History,
+                monthStart,
+                monthEnd
+            ).Week1_5Hours,
+            2
+        );
+
+        var result = await service.CalculateProjectedEarnings(
+            UserId,
+            _week1_5AccountId,
+            monthEnd
+        );
+
+        // Assert
+        Assert.Equal(expected, result);
+        Assert.True(result > 0);
+    }
+
+    [Fact]
+    public async Task CalculateProjectedEarnings_OnFirstDayOfNextMonth_IncludesPreviousMonthOnly()
+    {
+        // Arrange
+        AddAccounts();
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var currentMonth = new DateOnly(today.Year, today.Month, 1);
+
+        var monthStart = new DateOnly(today.Year, today.Month, 1);
+        var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+        var nextMonthStart = monthEnd.AddDays(1);
+        AddSchedule(currentMonth);
+
+        var service = CreateService();
+
+        var expected = decimal.Round(_earningCalculator.CalculateMonthlyEarnings(
+                _workScheduleRepoStub.History,
+                monthStart,
+                monthEnd
+            ).Week1_5Hours,
+            2
+        );
+
+        var result = await service.CalculateProjectedEarnings(
+            UserId,
+            _week1_5AccountId,
+            nextMonthStart
+        );
+
+        // Assert
+        Assert.Equal(expected, result);
     }
 
     #endregion
