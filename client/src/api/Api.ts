@@ -333,6 +333,10 @@ export interface RequestCancelRequestParams {
   requestId?: string;
 }
 
+export interface RequestCreateHolidayForUserParams {
+  userId?: string;
+}
+
 export interface SharedCalendarGetSharedCalendarParams {
   /** @format date */
   start?: string;
@@ -884,6 +888,30 @@ export class Api<
         method: "PUT",
         query: query,
         secure: true,
+        ...params,
+      }),
+  };
+  createHolidayForUser = {
+    /**
+     * No description
+     *
+     * @tags Request
+     * @name RequestCreateHolidayForUser
+     * @request POST:/CreateHolidayForUser
+     * @secure
+     */
+    requestCreateHolidayForUser: (
+      query: RequestCreateHolidayForUserParams = {},
+      data: CreateRequestDto,
+      params: RequestParams = {},
+    ) =>
+      this.request<Blob, any>({
+        path: `/CreateHolidayForUser`,
+        method: "POST",
+        query: query,
+        body: data,
+        secure: true,
+        type: ContentType.Json,
         ...params,
       }),
   };
