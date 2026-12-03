@@ -98,6 +98,23 @@ export interface EmployeebalanceDto {
   totalHours: number;
 }
 
+export interface ProjectedBalanceDto {
+  /** @format decimal */
+  balanceHours: number;
+  upcomingReservations: UpcomingReservationDto[];
+}
+
+export interface UpcomingReservationDto {
+  /** @format guid */
+  requestId: string;
+  /** @format date */
+  startDate: string;
+  /** @format date */
+  endDate: string;
+  /** @format decimal */
+  reservedHours: number;
+}
+
 export interface ExpiringHolidayDto {
   /** @format date */
   expiryDate: string;
@@ -728,7 +745,7 @@ export class Api<
       query: AccountGetProjectedBalanceParams = {},
       params: RequestParams = {},
     ) =>
-      this.request<number, any>({
+      this.request<ProjectedBalanceDto, any>({
         path: `/GetProjectedBalance`,
         method: "GET",
         query: query,
