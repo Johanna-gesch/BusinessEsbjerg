@@ -317,6 +317,11 @@ export interface AccountGetAvailableBalanceParams {
   date?: string;
 }
 
+export interface AccountGetProjectedBalanceParams {
+  /** @format date */
+  checkpoint?: string;
+}
+
 export interface EarningGetEarningsForUserParams {
   userId?: string;
 }
@@ -699,6 +704,28 @@ export class Api<
     ) =>
       this.request<number, any>({
         path: `/GetAvailableBalance`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+  };
+  getProjectedBalance = {
+    /**
+     * No description
+     *
+     * @tags Account
+     * @name AccountGetProjectedBalance
+     * @request GET:/GetProjectedBalance
+     * @secure
+     */
+    accountGetProjectedBalance: (
+      query: AccountGetProjectedBalanceParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<number, any>({
+        path: `/GetProjectedBalance`,
         method: "GET",
         query: query,
         secure: true,
