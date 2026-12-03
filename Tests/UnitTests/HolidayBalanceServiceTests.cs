@@ -32,6 +32,7 @@ public class HolidayBalanceServiceTests
         _earningRepo = new EarningRepoStub();
         _transactionRepo = new TransactionRepoStub();
         _workScheduleRepo = new WorkScheduleRepoStub();
+        var requestRepoStub = new RequestRepoStub();
         var userRepo = new UserRepoStub();
 
         var workScheduleService = new WorkScheduleService(
@@ -51,7 +52,9 @@ public class HolidayBalanceServiceTests
             _accountRepo,
             workScheduleService,
             earningService,
-            userRepo);
+            userRepo,
+            requestRepoStub
+            );
     }
 
     [Fact]
