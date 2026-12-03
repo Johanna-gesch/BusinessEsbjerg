@@ -64,4 +64,23 @@ public class RequestController(RequestService requestService) : ControllerBase
 
         return NoContent();
     }
+    
+    [Authorize(Roles = nameof(UserRole.Accountant))]
+    [HttpPost(nameof(CreateHolidayForUser))]
+    public async Task<IActionResult> CreateHolidayForUser(
+        [FromQuery] string userId,
+        [FromBody] CreateRequestDto dto)
+    {
+        var accountantId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrWhiteSpace(accountantId))
+            return Unauthorized();
+
+        await requestService.CreateHolidayForUserAsync(
+            dto,
+            userId,
+            accountantId);
+
+        return Ok();
+    }
 }
