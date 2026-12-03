@@ -249,7 +249,7 @@ public class RequestService(
         //This reverses all reserved earnings in the transaction history.
         try
         {
-            //Only approved requests have reserverd holiday transactions.
+            //Only approved requests have reserved holiday transactions.
             if (request.Status == HolidayRequestStatus.Approved)
             {
                 var transactions = await transactionRepo.GetByRequestId(request.Id);
