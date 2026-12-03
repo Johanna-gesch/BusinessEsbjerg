@@ -7,5 +7,6 @@ public enum HolidayTransactionType
     TransferredIn,
     TransferredOut,
     PaidOut,
-    Adjustment
+    Adjustment,
+    Reserved
 }

@@ -9,4 +9,10 @@ public interface ITransactionRepo
     Task Insert(HolidayTransaction transaction);
 
     Task<List<HolidayTransaction>> GetByRequestId(Guid requestId);
+
+    Task Update(HolidayTransaction transaction);
+    
+    Task<List<HolidayTransaction>> GetByEarningIds(
+        List<Guid> earningIds,
+        DateOnly date);
 }

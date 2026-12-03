@@ -38,4 +38,9 @@ public class EarningRepoStub : IEarningRepo
 
         return Task.FromResult(exists);
     }
+
+    public Task<List<HolidayEarning>> GetExpiringEarnings(List<Guid> accountIds, DateOnly today, DateOnly latestExpiryDate)
+    {
+        throw new NotImplementedException();
+    }
 }
