@@ -371,9 +371,7 @@ public class HolidayBalanceService(
                     continue;
 
                 // Convert the remaining hours proportionally into days.
-                var remainingDays = earning.EarnedHours > 0
-                    ? remainingHours * earning.EarnedDays / earning.EarnedHours
-                    : 0;
+                var remainingDays = await ConvertToDays(earning, remainingHours, today);
 
                 expiringHolidays.Add(new ExpiringHolidayDto(
                     earning.ExpiryDate,
@@ -501,9 +499,7 @@ public class HolidayBalanceService(
                 continue;
 
             // Convert the remaining hours proportionally into days.
-            var remainingDays = earning.EarnedHours > 0
-                ? remainingHours * earning.EarnedDays / earning.EarnedHours
-                : 0;
+            var remainingDays = await ConvertToDays(earning, remainingHours, today);
 
             reminders.Add(new ExpiringHolidayReminderForAccountantDto(
                 user.UserId,
