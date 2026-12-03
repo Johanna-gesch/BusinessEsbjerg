@@ -48,18 +48,17 @@ public class AccountController(AccountService service, AccountOverviewService ov
     
     [Authorize]
     [HttpGet(nameof(GetProjectedBalance))]
-    public async Task<ActionResult<decimal>> GetProjectedBalance(DateOnly checkpoint)
+    public async Task<ActionResult<ProjectedBalanceDto>> GetProjectedBalance(DateOnly checkpoint)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (string.IsNullOrWhiteSpace(userId))
             return Unauthorized();
 
-        var balance = await holidayBalanceService.GetUserProjectedBalance(
+        var balance = await holidayBalanceService.GetProjectedBalanceOverview(
             userId,
-            checkpoint,
-            excludeRequestTransactions: false
-        );
+            checkpoint
+            );
 
         return Ok(balance);
     }
