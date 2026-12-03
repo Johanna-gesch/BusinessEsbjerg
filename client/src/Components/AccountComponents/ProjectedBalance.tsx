@@ -53,6 +53,7 @@ export function ProjectedBalance() {
             {balance !== null && (
                 <p>
                     Projected balance: {balance.toFixed(2)} hours
+                    ({(balance / 7.4).toFixed(2)} days)
                 </p>
             )}
         </div>
