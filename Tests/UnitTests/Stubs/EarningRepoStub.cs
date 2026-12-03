@@ -43,4 +43,9 @@ public class EarningRepoStub : IEarningRepo
     {
         throw new NotImplementedException();
     }
+
+    public Task Insert(HolidayEarning earning)
+    {
+        throw new NotImplementedException();
+    }
 }

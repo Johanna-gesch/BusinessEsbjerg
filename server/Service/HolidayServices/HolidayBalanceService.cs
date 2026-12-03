@@ -311,6 +311,18 @@ public class HolidayBalanceService(
         return decimal.Round(totalBalance, 2);
     }
     
+    // Transferred hours have no earned days, so use the employee's own work week
+    private async Task<decimal> ConvertToDays(HolidayEarning earning, decimal hours, DateOnly date)
+    {
+        if (earning.EarnedHours > 0)
+            return hours * earning.EarnedDays / earning.EarnedHours;
+
+        var s = await workScheduleService.GetEffective(earning.UserId, date);
+        var week = new[] { s.Monday, s.Tuesday, s.Wednesday, s.Thursday, s.Friday };
+
+        return hours / (week.Sum() / week.Count(h => h > 0));
+    }
+    
     public async Task<List<ExpiringHolidayDto>> GetExpiringHolidays(string userId, DateOnly today)
     {
         var expiryLimit = today.AddMonths(3);
@@ -522,4 +534,5 @@ public class HolidayBalanceService(
             .ThenBy(r => r.UserName)
             .ToList();
     }
+    
 }

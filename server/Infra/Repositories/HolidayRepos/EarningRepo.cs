@@ -65,5 +65,9 @@ public class EarningRepo(MyDatabaseConnection dc) : IEarningRepo
                 e.ExpiryDate <= latestExpiryDate)
             .ToListAsync();
     }
-
+    
+    public async Task Insert(HolidayEarning earning)
+    {
+        await dc.InsertAsync(earning);
+    }
 }

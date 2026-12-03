@@ -24,4 +24,6 @@ public class MyDatabaseConnection(DataOptions<MyDatabaseConnection> options) : D
 
     public ITable<WorkSchedule> WorkSchedules => this.GetTable<WorkSchedule>();
     public ITable<WorkScheduleHistory> WorkScheduleHistories => this.GetTable<WorkScheduleHistory>();
+    
+    public ITable<HolidayTransferRequest> HolidayTransferRequests => this.GetTable<HolidayTransferRequest>();
 }
