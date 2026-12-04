@@ -12,6 +12,7 @@ builder.Services.AddLinqToDBContext<MyDatabaseConnection>((provider, options) =>
             builder.Configuration["DB"]
             ?? throw new InvalidOperationException("Missing DB configuration")
         )
+        .UseInterceptor(new QueryInterceptor())
 );
 
 builder.Services.ConfigureDomainServices(
