@@ -170,7 +170,7 @@ export function HolidayRequestList() {
 
     if (loading) {
         return (
-            <section className="surface-card request-panel accountant-requests">
+            <section className="surface-card request-panel accountant-requests is-loading">
                 <p className="empty-state">Loading requests...</p>
             </section>
         );

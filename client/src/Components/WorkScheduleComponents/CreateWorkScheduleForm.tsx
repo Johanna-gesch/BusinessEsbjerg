@@ -1,6 +1,7 @@
 import apiClient from "@/services/ApiClient.ts";
 import type {User} from "@/api/Api.ts";
-import {useState} from "react";
+import { type FormEvent, useState } from "react";
+
 
 
 const MyApi = apiClient.api;
@@ -32,11 +33,11 @@ export function CreateWorkScheduleForm({users}: Props){
     // Default hours from the customer: Monday-Thursday 7.5, Friday 7.
     // Kept as strings so the user can type freely in the number inputs.
     const [hours, setHours] = useState<Record<DayKey, string>>({
-        monday: "7,5",
-        tuesday: "7,5",
-        wednesday: "7,5",
-        thursday: "7,5",
-        friday: "7,5",
+        monday: "7.5",
+        tuesday: "7.5",
+        wednesday: "7.5",
+        thursday: "7.5",
+        friday: "7",
     });
 
     const [message, setMessage] = useState("");
@@ -44,20 +45,20 @@ export function CreateWorkScheduleForm({users}: Props){
 
     const totalPerWeek = days.reduce((sum, day) => sum + (Number(hours[day.key]) || 0), 0);
 
-    async function handleSubmit (e: React.FormEvent){
+    async function handleSubmit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
         setMessage("");
         setError("");
 
         // Simple checks, the server validates everything again.
-        if(!userId){
-            setError("Chose a user");
-        }
-        if(!effectiveFrom){
+        if (!userId) {
             setError("Choose a user");
+            return;
         }
-        if(!effectiveFrom){
+
+        if (!effectiveFrom) {
             setError("Choose a start date");
+            return;
         }
 
         try{
@@ -82,10 +83,14 @@ export function CreateWorkScheduleForm({users}: Props){
 
             <div className="schedule-form-meta">
                 <div>
-                    <label>User</label>
-                    <select value={userId} onChange={e => setUserId(e.target.value)}>
+                    <label htmlFor="schedule-user">User</label>
+                    <select
+                        id="schedule-user"
+                        value={userId}
+                        onChange={(e) => setUserId(e.target.value)}
+                    >
                         <option value="">Choose user...</option>
-                        {users.map(user => (
+                        {users.map((user) => (
                             <option key={user.userId} value={user.userId}>
                                 {user.username}
                             </option>
@@ -94,26 +99,30 @@ export function CreateWorkScheduleForm({users}: Props){
                 </div>
 
                 <div>
-                    <label>Effective from</label>
+                    <label htmlFor="schedule-effective-from">Effective from</label>
                     <input
+                        id="schedule-effective-from"
                         type="date"
                         value={effectiveFrom}
-                        onChange={e => setEffectiveFrom(e.target.value)}
+                        onChange={(e) => setEffectiveFrom(e.target.value)}
                     />
                 </div>
             </div>
 
             <div className="schedule-weekdays">
-                {days.map(day => (
+                {days.map((day) => (
                     <div key={day.key}>
-                        <label>{day.label}</label>
+                        <label htmlFor={`schedule-${day.key}`}>{day.label}</label>
                         <input
+                            id={`schedule-${day.key}`}
                             type="number"
                             min="0"
                             max="24"
                             step="0.5"
                             value={hours[day.key]}
-                            onChange={e => setHours({...hours, [day.key]: e.target.value})}
+                            onChange={(e) =>
+                                setHours({ ...hours, [day.key]: e.target.value })
+                            }
                         />
                     </div>
                 ))}
