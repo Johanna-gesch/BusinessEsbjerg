@@ -9,6 +9,7 @@ using NSwag;
 using NSwag.Generation.Processors.Security;
 using Service;
 using Service.HolidayServices;
+using Service.HolidayServices.Accounts;
 using Service.HolidayServices.Earnings;
 using Service.Security;
 

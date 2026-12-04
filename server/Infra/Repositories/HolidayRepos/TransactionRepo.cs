@@ -2,6 +2,7 @@
 using Infra.Repositories.Interfaces;
 using LinqToDB;
 using LinqToDB.Async;
+using LinqToDB.Data;
 
 namespace Infra.Repositories.HolidayRepos;
 
@@ -62,6 +63,27 @@ public class TransactionRepo(MyDatabaseConnection dc) : ITransactionRepo
             .Set(t => t.TransactionType, HolidayTransactionType.Used)
             .Set(t => t.TransactionDate, transactionDate)
             .UpdateAsync();
+    }
+    
+    //The amountHours should be negative, since reserved transactions use negative amounts.
+    public async Task<List<HolidayTransaction>> GetReservedByRequestId(Guid requestId)
+    {
+        return await dc.HolidayTransactions
+            .Where(t =>
+                t.HolidayRequestId == requestId &&
+                t.TransactionType == HolidayTransactionType.Reserved &&
+                t.AmountHours < 0)
+            .ToListAsync();
+    }
+    
+    public async Task InsertMany(IEnumerable<HolidayTransaction> transactions)
+    {
+        var transactionList = transactions.ToList();
+
+        if (transactionList.Count == 0)
+            return;
+
+        await dc.BulkCopyAsync(transactionList);
     }
     
     public async Task<List<HolidayTransaction>> GetByRequestIds(

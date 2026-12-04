@@ -1,12 +1,10 @@
-﻿using System.ComponentModel.DataAnnotations;
-using Infra;
+﻿using Infra;
 using Infra.Entities;
 using Infra.Entities.HolidayTracking.Accounts;
 using Infra.Repositories.Interfaces;
-using Service.DTOs.HolidayDTOs;
 using ValidationException = Infra.ValidationException;
 
-namespace Service.HolidayServices;
+namespace Service.HolidayServices.Accounts;
 
 public class AccountService(IAccountRepo accountRepo)
 {
@@ -31,10 +29,7 @@ public class AccountService(IAccountRepo accountRepo)
             }
         };
 
-        foreach (var account in accounts)
-        {
-            await accountRepo.InsertAsync(account);
-        }
+        await accountRepo.InsertManyAsync(accounts);
     }
 
     public async Task<HolidayAccount> GetAccountById(Guid id)

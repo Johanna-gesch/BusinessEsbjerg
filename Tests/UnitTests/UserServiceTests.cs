@@ -4,6 +4,7 @@ using Infra.Entities.Users;
 using Service;
 using Service.DTOs.UserDTOs;
 using Service.HolidayServices;
+using Service.HolidayServices.Accounts;
 using Service.Security;
 using Tests.UnitTests.Stubs;
 

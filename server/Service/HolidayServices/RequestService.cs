@@ -91,15 +91,12 @@ public class RequestService(
         CancellationReason = request.CancellationReason
     };
 
-    private async Task<bool> IsOverlapAsync(string userId, DateOnly startDate, DateOnly endDate)
+    private Task<bool> IsOverlapAsync(
+        string userId,
+        DateOnly startDate,
+        DateOnly endDate)
     {
-        var existingRequests = await repo.GetByUserId(userId);
-
-        return existingRequests.Any(request =>
-            request.Status != HolidayRequestStatus.Rejected &&
-            request.Status != HolidayRequestStatus.Cancelled &&
-            startDate <= request.EndDate &&
-            endDate >= request.StartDate);
+        return repo.HasOverlappingRequest(userId, startDate, endDate);
     }
 
     public async Task UpdateRequestStatusAsync(
@@ -138,9 +135,10 @@ public class RequestService(
     }
 
     private async Task ApproveRequestAsync(
-        HolidayRequest request, 
+        HolidayRequest request,
         string? accountantId = null,
-        bool insertRequest = false)
+        bool insertRequest = false,
+        List<HolidayRequest>? existingRequests = null)
     {
         var calculationDate = DateOnly.FromDateTime(DateTime.UtcNow);
 
@@ -148,7 +146,7 @@ public class RequestService(
             request.StartDate,
             request.EndDate);
 
-        var requiredHours = await workScheduleService.CalculateRequiredHours(
+        var requiredHours = await workScheduleService.CalculateRequiredHoursAsync(
             request.UserId,
             request.StartDate,
             request.EndDate,
@@ -171,7 +169,7 @@ public class RequestService(
                 "The request exceeds the permitted holiday debt.");
         }
 
-        await ValidateAugust31Balances(request);
+        await ValidateAugust31Balances(request, existingRequests);
 
         var hoursToAllocate = Math.Min(requiredHours, balance.TotalHours);
 
@@ -208,8 +206,11 @@ public class RequestService(
                 transaction.TransactionDate = request.StartDate;
                 transaction.Description =
                     $"Holiday request ({request.StartDate:dd-MM-yyyy} to {request.EndDate:dd-MM-yyyy})";
-
-                await transactionRepo.Insert(transaction);
+            }
+            
+            if (transactions.Count > 0)
+            {
+                await transactionRepo.InsertMany(transactions);
             }
 
             if (!insertRequest)
@@ -252,15 +253,11 @@ public class RequestService(
             //Only approved requests have reserved holiday transactions.
             if (request.Status == HolidayRequestStatus.Approved)
             {
-                var transactions = await transactionRepo.GetByRequestId(request.Id);
+                var reservedTransactions =
+                    await transactionRepo.GetReservedByRequestId(request.Id);
 
-                //This checks for reserved transactions. The amountHours should be negative, since reserved transactions use negative amounts.
-                var reservedTransactions = transactions.Where(t =>
-                    t is { TransactionType: HolidayTransactionType.Reserved, AmountHours: < 0 });
-
-                foreach (var transaction in reservedTransactions)
-                {
-                    var reversal = new HolidayTransaction
+                var reversals = reservedTransactions.Select(transaction =>
+                    new HolidayTransaction
                     {
                         Id = Guid.NewGuid(),
                         HolidayAccountId = transaction.HolidayAccountId,
@@ -271,9 +268,11 @@ public class RequestService(
                         TransactionType = HolidayTransactionType.Adjustment,
                         Description =
                             $"Cancellation of holiday request ({request.StartDate:dd-MM-yyyy} to {request.EndDate:dd-MM-yyyy})"
-                    };
+                    }).ToList();
 
-                    await transactionRepo.Insert(reversal);
+                if (reversals.Count > 0)
+                {
+                    await transactionRepo.InsertMany(reversals);
                 }
             }
 
@@ -291,9 +290,10 @@ public class RequestService(
     }
 
     private async Task ValidateAugust31Balances(
-        HolidayRequest currentRequest)
+        HolidayRequest currentRequest,
+        List<HolidayRequest>? existingRequests = null)
     {
-        var requests = await repo.GetByUserId(currentRequest.UserId);
+        var requests = existingRequests ?? await repo.GetByUserId(currentRequest.UserId);
 
         // Include approved requests, but exclude the current request
         // so that we can add it exactly once below.
@@ -325,6 +325,15 @@ public class RequestService(
             var checkpoint = new DateOnly(year, 8, 31);
 
             var holidayYearStart = new DateOnly(year - 1, 9, 1);
+            
+            var publicHolidays = await calendarDayService.GetHolidayDates(
+                holidayYearStart,
+                checkpoint);
+
+            var schedules = await workScheduleService.GetSchedulesForPeriod(
+                currentRequest.UserId,
+                holidayYearStart,
+                checkpoint);
 
             // Calculate the projected balance before holiday usage.
             var projectedBalance =
@@ -352,19 +361,15 @@ public class RequestService(
                 if (periodStart > periodEnd)
                     continue;
 
-                var publicHolidays =
-                    await calendarDayService.GetHolidayDates(
-                        periodStart,
-                        periodEnd
-                    );
+                var requestHolidays = publicHolidays
+                    .Where(d => d >= periodStart && d <= periodEnd)
+                    .ToHashSet();
 
-                var requiredHours =
-                    await workScheduleService.CalculateRequiredHours(
-                        request.UserId,
-                        periodStart,
-                        periodEnd,
-                        publicHolidays
-                    );
+                var requiredHours = workScheduleService.CalculateRequiredHours(
+                    periodStart,
+                    periodEnd,
+                    requestHolidays,
+                    schedules);
 
                 approvedHolidayHours += requiredHours;
             }
@@ -403,9 +408,17 @@ public class RequestService(
         if (user == null)
             throw new NotFoundException("The employee was not found.");
 
-        if (await IsOverlapAsync(userId, dto.StartDate, dto.EndDate))
+        var existingRequests = await repo.GetByUserId(userId);
+
+        if (existingRequests.Any(r =>
+                r.Status != HolidayRequestStatus.Rejected &&
+                r.Status != HolidayRequestStatus.Cancelled &&
+                dto.StartDate <= r.EndDate &&
+                dto.EndDate >= r.StartDate))
+        {
             throw new ValidationException(
                 "There is overlap with another one of the employee's requests.");
+        }
 
         var request = new HolidayRequest
         {
@@ -420,7 +433,8 @@ public class RequestService(
         await ApproveRequestAsync(
             request,
             accountantId,
-            insertRequest: true);
+            insertRequest: true,
+            existingRequests: existingRequests);
     }
     
 }

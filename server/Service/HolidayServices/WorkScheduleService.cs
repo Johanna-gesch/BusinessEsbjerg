@@ -51,10 +51,12 @@ public class WorkScheduleService (IWorkScheduleRepo repo, IUserRepo userRepo)
     }
 
     /*
-     * This method retrieves the schedules for a period of time.
+     * The two following methods retrieves the schedules for a period of time.
+     * The first one gets the schedules from db, the second one uses the ones already retrieved from the first one.
      * It then uses HolidayCalculator to calculate the required hours.
      */
-    public async Task<decimal> CalculateRequiredHours(
+    
+    public async Task<decimal> CalculateRequiredHoursAsync(
         string userId,
         DateOnly start,
         DateOnly end,
@@ -62,26 +64,50 @@ public class WorkScheduleService (IWorkScheduleRepo repo, IUserRepo userRepo)
     {
         var schedules = await GetSchedulesForPeriod(userId, start, end);
 
-        return HolidayCalculator.CalculateHours(start, end, date =>
-            {
-                var schedule = schedules
-                                   .Where(s => s.EffectiveFrom <= date)
-                                   .OrderByDescending(s => s.EffectiveFrom)
-                                   .FirstOrDefault()
-                               ?? throw new NotFoundException($"No work schedule exists for {date}.");
-                
-                return date.DayOfWeek switch
-                {
-                    DayOfWeek.Monday => schedule.Monday,
-                    DayOfWeek.Tuesday => schedule.Tuesday,
-                    DayOfWeek.Wednesday => schedule.Wednesday,
-                    DayOfWeek.Thursday => schedule.Thursday,
-                    DayOfWeek.Friday => schedule.Friday,
-                    _ => 0
-                };
-            },
-            publicHolidays);
+        return CalculateRequiredHours(
+            start,
+            end,
+            publicHolidays,
+            schedules);
     }
+
+    public decimal CalculateRequiredHours(
+        DateOnly start,
+        DateOnly end,
+        IReadOnlySet<DateOnly> publicHolidays,
+        IReadOnlyList<WorkScheduleDto> schedules)
+    {
+        if (start > end)
+            throw new ValidationException("Start date can't be after the end date.");
+
+        if (schedules.Count == 0 || schedules[0].EffectiveFrom > start)
+            throw new NotFoundException("No work schedule found for the requested period.");
+
+        var scheduleIndex = 0;
+        var activeSchedule = schedules[scheduleIndex];
+
+        return HolidayCalculator.CalculateHours(start, end, date =>
+        {
+            // Move to the next schedule when it becomes effective
+            while (scheduleIndex + 1 < schedules.Count &&
+                   schedules[scheduleIndex + 1].EffectiveFrom <= date)
+            {
+                scheduleIndex++;
+                activeSchedule = schedules[scheduleIndex];
+            }
+
+            return date.DayOfWeek switch
+            {
+                DayOfWeek.Monday => activeSchedule.Monday,
+                DayOfWeek.Tuesday => activeSchedule.Tuesday,
+                DayOfWeek.Wednesday => activeSchedule.Wednesday,
+                DayOfWeek.Thursday => activeSchedule.Thursday,
+                DayOfWeek.Friday => activeSchedule.Friday,
+                _ => 0
+            };
+        }, publicHolidays);
+    }
+
 
     // Validates the request and saves a new work schedule in the history
     public async Task<WorkScheduleDto> Create(CreateWorkScheduleDto dto)
@@ -102,8 +128,7 @@ public class WorkScheduleService (IWorkScheduleRepo repo, IUserRepo userRepo)
             throw new NotFoundException($"User {dto.UserId} not found");
 
         // A user can only have one work schedule per start date.
-        var existing = await repo.GetHistoryForUser(dto.UserId);
-        if (existing.Any(s => s.EffectiveFrom == dto.EffectiveFrom))
+        if (await repo.ExistsOnDate(dto.UserId, dto.EffectiveFrom))
             throw new ConflictException($"User already has a work schedule from {dto.EffectiveFrom}");
 
         

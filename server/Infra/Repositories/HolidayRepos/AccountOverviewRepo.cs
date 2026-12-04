@@ -26,7 +26,14 @@ public class AccountOverviewRepo (MyDatabaseConnection dc) : IAccountOverviewRep
     public async Task<List<HolidayTransaction>> GetEarningTransactionsUpTo(DateOnly date)
     {
         return await dc.HolidayTransactions
-            .Where(t => t.HolidayEarningId != null && t.TransactionDate <= date)
+            .Where(t =>
+                t.HolidayEarningId != null &&
+                t.TransactionDate <= date &&
+                t.TransactionType != HolidayTransactionType.Earned &&
+                dc.HolidayEarnings.Any(e =>
+                    e.Id == t.HolidayEarningId &&
+                    e.EarnedDate <= date &&
+                    e.ExpiryDate >= date))
             .ToListAsync();
     }
 }

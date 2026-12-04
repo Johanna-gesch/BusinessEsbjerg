@@ -12,4 +12,6 @@ public interface IWorkScheduleRepo
     Task Insert(WorkScheduleHistory schedule);
     
     Task<List<WorkScheduleHistory>> GetAllHistoryUpTo(DateOnly end);
+    
+    Task<bool> ExistsOnDate(string userId, DateOnly date);
 }

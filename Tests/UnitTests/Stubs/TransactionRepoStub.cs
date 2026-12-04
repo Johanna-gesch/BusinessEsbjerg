@@ -63,7 +63,8 @@ public class TransactionRepoStub : ITransactionRepo
             .Where(t =>
                 t.HolidayRequestId.HasValue &&
                 requestIds.Contains(t.HolidayRequestId.Value) &&
-                t.TransactionType == HolidayTransactionType.Reserved)
+                t.TransactionType == HolidayTransactionType.Reserved &&
+                t.AmountHours < 0)
             .ToList();
 
         foreach (var transaction in transactionsToUpdate)
@@ -75,6 +76,19 @@ public class TransactionRepoStub : ITransactionRepo
         return Task.FromResult(transactionsToUpdate.Count);
     }
 
+    public Task<List<HolidayTransaction>> GetReservedByRequestId(Guid requestId)
+    {
+        var transactions = Transactions
+            .Where(t =>
+                t.HolidayRequestId == requestId &&
+                t.TransactionType == HolidayTransactionType.Reserved &&
+                t.AmountHours < 0)
+            .ToList();
+                
+        return Task.FromResult(transactions);
+    }
+    
+    
     public Task<List<HolidayTransaction>> GetByRequestIds(
         List<Guid> requestIds)
     {
@@ -85,5 +99,11 @@ public class TransactionRepoStub : ITransactionRepo
             .ToList();
 
         return Task.FromResult(transactions);
+    }
+    
+    public Task InsertMany(IEnumerable<HolidayTransaction> transactions)
+    {
+        Transactions.AddRange(transactions);
+        return Task.CompletedTask;
     }
 }
