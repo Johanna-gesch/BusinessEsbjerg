@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import {
     type HolidayRequestDto,
-    HolidayRequestStatus,
+    HolidayRequestStatus, type TransferRequestDto,
 } from "@/api/Api.ts";
 import apiClient from "@/services/ApiClient.ts";
 
@@ -43,13 +43,17 @@ export function MyHolidayRequests() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [cancellingId, setCancellingId] = useState<string | null>(null);
+    const [transferRequests, setTransferRequests] = useState<TransferRequestDto[]>([]);
 
     async function loadRequests() {
         try {
-            const result =
-                await MyApi.getRequestsForUser.requestGetRequestsForUser();
+            const [holidayRequests, carryoverRequests] = await Promise.all([
+                MyApi.getRequestsForUser.requestGetRequestsForUser(),
+                MyApi.getTransferRequestsForUser.transferGetTransferRequestsForUser(),
+            ]);
 
-            setRequests(result);
+            setRequests(holidayRequests);
+            setTransferRequests(carryoverRequests);
         } catch (e) {
             console.error("Could not load holiday requests", e);
             setError("Could not load your holiday requests.");
@@ -100,61 +104,109 @@ export function MyHolidayRequests() {
                 <h2>My holiday requests</h2>
             </div>
 
-            {error && <p className="form-message form-message-error" role="alert">{error}</p>}
-
-            {requests.length === 0 && (
-                <p className="empty-state">You have not submitted any holiday requests.</p>
+            {error && (
+                <p className="form-message form-message-error" role="alert">
+                    {error}
+                </p>
             )}
 
-            {requests.length > 0 && (
-                <div className="table-scroll">
-                <table className="data-table holiday-request-table">
-                    <thead>
-                    <tr>
-                        <th>Start date</th>
-                        <th>End date</th>
-                        <th>Submitted</th>
-                        <th>Status</th>
-                        <th>Reason</th>
-                        <th>Actions</th>
-                    </tr>
-                    </thead>
+            <h3>Holiday requests</h3>
 
-                    <tbody>
-                    {requests.map(request => (
-                        <tr key={request.id}>
-                            <td>{request.startDate}</td>
-                            <td>{request.endDate}</td>
-                            <td>
-                                {new Date(request.createdAt).toLocaleDateString()}
-                            </td>
-                            <td>
-                                <span className={`request-status is-${getStatusClass(request.status)}`}>
-                                    {getStatusText(request.status)}
-                                </span>
-                            </td>
-                            <td>
-                                {request.rejectionReason ??
-                                    request.cancellationReason ??
-                                    "-"}
-                            </td>
-                            <td>
-                                {request.status === HolidayRequestStatus.Pending && (
-                                    <button
-                                        className="button button-danger button-small"
-                                        onClick={() => cancelRequest(request.id)}
-                                        disabled={cancellingId === request.id}
-                                    >
-                                        {cancellingId === request.id
-                                            ? "Cancelling..."
-                                            : "Cancel"}
-                                    </button>
-                                )}
-                            </td>
+            {requests.length === 0 ? (
+                <p className="empty-state">
+                    You have not submitted any holiday requests.
+                </p>
+            ) : (
+                <div className="table-scroll">
+                    <table className="data-table holiday-request-table">
+                        <thead>
+                        <tr>
+                            <th>Start date</th>
+                            <th>End date</th>
+                            <th>Submitted</th>
+                            <th>Status</th>
+                            <th>Reason</th>
+                            <th>Actions</th>
                         </tr>
-                    ))}
-                    </tbody>
-                </table>
+                        </thead>
+
+                        <tbody>
+                        {requests.map((request) => (
+                            <tr key={request.id}>
+                                <td>{request.startDate}</td>
+                                <td>{request.endDate}</td>
+                                <td>
+                                    {new Date(request.createdAt).toLocaleDateString()}
+                                </td>
+                                <td>
+                                    <span className={`request-status is-${getStatusClass(request.status)}`}>
+                                        {getStatusText(request.status)}
+                                    </span>
+                                </td>
+                                <td>
+                                    {request.rejectionReason ??
+                                        request.cancellationReason ??
+                                        "—"}
+                                </td>
+                                <td>
+                                    {request.status === HolidayRequestStatus.Pending && (
+                                        <button
+                                            className="button button-danger button-small"
+                                            onClick={() => cancelRequest(request.id)}
+                                            disabled={cancellingId === request.id}
+                                        >
+                                            {cancellingId === request.id
+                                                ? "Cancelling..."
+                                                : "Cancel"}
+                                        </button>
+                                    )}
+                                </td>
+                            </tr>
+                        ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
+
+            <h3>Holiday carryover requests</h3>
+
+            {transferRequests.length === 0 ? (
+                <p className="empty-state">
+                    You have not submitted any carryover requests.
+                </p>
+            ) : (
+                <div className="table-scroll">
+                    <table className="data-table holiday-request-table">
+                        <thead>
+                        <tr>
+                            <th>Days</th>
+                            <th>Hours</th>
+                            <th>Holiday expires</th>
+                            <th>Submitted</th>
+                            <th>Status</th>
+                            <th>Rejection reason</th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+                        {transferRequests.map((request) => (
+                            <tr key={request.id}>
+                                <td>{request.days}</td>
+                                <td>{request.hours.toFixed(2)}</td>
+                                <td>{request.fromExpiryDate}</td>
+                                <td>
+                                    {new Date(request.createdAt).toLocaleDateString("da-DK")}
+                                </td>
+                                <td>
+                                    <span className={`request-status is-${getStatusClass(request.status)}`}>
+                                        {getStatusText(request.status)}
+                                    </span>
+                                </td>
+                                <td>{request.rejectionReason ?? "—"}</td>
+                            </tr>
+                        ))}
+                        </tbody>
+                    </table>
                 </div>
             )}
         </section>

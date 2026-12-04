@@ -296,6 +296,19 @@ public class HolidayBalanceService(
 
         return decimal.Round(totalBalance, 2);
     }
+    
+    // Transferred hours have no earned days, so use the employee's own work week
+    private async Task<decimal> ConvertToDays(HolidayEarning earning, decimal hours, DateOnly date)
+    {
+        if (earning.EarnedHours > 0)
+            return hours * earning.EarnedDays / earning.EarnedHours;
+
+        var s = await workScheduleService.GetEffective(earning.UserId, date);
+        var week = new[] { s.Monday, s.Tuesday, s.Wednesday, s.Thursday, s.Friday };
+
+        return hours / (week.Sum() / week.Count(h => h > 0));
+    }
+    
 
     public async Task<List<ExpiringHolidayDto>> GetExpiringHolidays(string userId, DateOnly today)
     {
@@ -345,9 +358,7 @@ public class HolidayBalanceService(
                     continue;
 
                 // Convert the remaining hours proportionally into days.
-                var remainingDays = earning.EarnedHours > 0
-                    ? remainingHours * earning.EarnedDays / earning.EarnedHours
-                    : 0;
+                var remainingDays = await ConvertToDays(earning, remainingHours, today);
 
                 expiringHolidays.Add(new ExpiringHolidayDto(
                     earning.ExpiryDate,
@@ -476,9 +487,7 @@ public class HolidayBalanceService(
                 continue;
 
             // Convert the remaining hours proportionally into days.
-            var remainingDays = earning.EarnedHours > 0
-                ? remainingHours * earning.EarnedDays / earning.EarnedHours
-                : 0;
+            var remainingDays = await ConvertToDays(earning, remainingHours, today);
 
             reminders.Add(new ExpiringHolidayReminderForAccountantDto(
                 user.UserId,
@@ -509,6 +518,7 @@ public class HolidayBalanceService(
             .ThenBy(r => r.UserName)
             .ToList();
     }
+    
     
     public async Task<List<UpcomingReservationDto>> GetUpcomingReservations(
         string userId,

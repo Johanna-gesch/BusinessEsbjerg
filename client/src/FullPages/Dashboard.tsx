@@ -16,6 +16,7 @@ export function Dashboard() {
         const savedUser = localStorage.getItem("loggedInUser");
         return savedUser ? JSON.parse(savedUser) : null;
     });
+    const [transferVersion, setTransferVersion] = useState(0);
 
     if (!user) {
         return <main className="page-shell"><p className="notice-card">You must be logged in.</p></main>;
@@ -46,13 +47,13 @@ export function Dashboard() {
 
             <WorkScheduleCard userId={user.userId} />
 
-            <EarningsComponent user={user} />
+            <EarningsComponent user={user} onTransferCreated={() => setTransferVersion(v => v +1)} />
 
             <section className="dashboard-transactions surface-card">
                 <TransactionHistory userId={user.userId} />
             </section>
 
-            <MyHolidayRequests />
+            <MyHolidayRequests key={transferVersion} />
         </main>
     );
 }
