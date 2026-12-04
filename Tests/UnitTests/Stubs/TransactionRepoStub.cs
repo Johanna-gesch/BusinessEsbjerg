@@ -83,6 +83,7 @@ public class TransactionRepoStub : ITransactionRepo
                 t.HolidayRequestId == requestId &&
                 t.TransactionType == HolidayTransactionType.Reserved &&
                 t.AmountHours < 0)
+            .ToList();
                 
         return Task.FromResult(transactions);
     }
