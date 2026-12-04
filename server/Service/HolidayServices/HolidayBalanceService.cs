@@ -42,7 +42,42 @@ public class HolidayBalanceService(
 
         return await CalculateBalance(account, date, includeUsedTransactions: true, includeFutureReservations: true);
     }
+    
+    /*
+     * This retrieves both accounts belong to an employee and calculates
+     * their balances separately.
+     * It returns the result as a DTO.
+     */
+    public async Task<UserHolidayBalanceDto> GetUserBalance(
+        string userId,
+        DateOnly date)
+    {
+        var accounts = await accountRepo.GetUserAccountsAsync(userId);
 
+        var result = new UserHolidayBalanceDto();
+
+        foreach (var account in accounts)
+        {
+            var balance = await GetAvailableBalance(account.Id, date);
+
+            switch (account.Type)
+            {
+                case HolidayType.Week1_5:
+                    result.Week1_5Hours = balance;
+                    break;
+
+                case HolidayType.Week6:
+                    result.Week6Hours = balance;
+                    break;
+            }
+        }
+
+        return result;
+    }
+
+    /**
+     * This method decides which earnings are eligible. 
+     */
     private async Task<decimal> CalculateBalance(
         HolidayAccount account,
         DateOnly date,
@@ -75,38 +110,6 @@ public class HolidayBalanceService(
         }
 
         return decimal.Round(balance, 2);
-    }
-
-    /*
-     * This retrieves both accounts belong to an employee and calculates
-     * their balances separately.
-     * It returns the result as a DTO.
-     */
-    public async Task<UserHolidayBalanceDto> GetUserBalance(
-        string userId,
-        DateOnly date)
-    {
-        var accounts = await accountRepo.GetUserAccountsAsync(userId);
-
-        var result = new UserHolidayBalanceDto();
-
-        foreach (var account in accounts)
-        {
-            var balance = await GetAvailableBalance(account.Id, date);
-
-            switch (account.Type)
-            {
-                case HolidayType.Week1_5:
-                    result.Week1_5Hours = balance;
-                    break;
-
-                case HolidayType.Week6:
-                    result.Week6Hours = balance;
-                    break;
-            }
-        }
-
-        return result;
     }
 
     /*
