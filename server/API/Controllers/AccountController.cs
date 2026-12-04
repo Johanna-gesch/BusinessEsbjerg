@@ -47,6 +47,23 @@ public class AccountController(AccountService service, AccountOverviewService ov
     }
     
     [Authorize]
+    [HttpGet(nameof(GetProjectedBalance))]
+    public async Task<ActionResult<ProjectedBalanceDto>> GetProjectedBalance(DateOnly checkpoint)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrWhiteSpace(userId))
+            return Unauthorized();
+
+        var balance = await holidayBalanceService.GetProjectedBalanceOverview(
+            userId,
+            checkpoint
+            );
+
+        return Ok(balance);
+    }
+    
+    [Authorize]
     [HttpGet(nameof(GetExpiringHolidays))]
     public async Task<ActionResult<List<ExpiringHolidayDto>>> GetExpiringHolidays()
     {

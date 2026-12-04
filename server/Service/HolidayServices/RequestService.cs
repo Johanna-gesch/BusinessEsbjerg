@@ -137,7 +137,10 @@ public class RequestService(
         await ApproveRequestAsync(request);
     }
 
-    private async Task ApproveRequestAsync(HolidayRequest request)
+    private async Task ApproveRequestAsync(
+        HolidayRequest request, 
+        string? accountantId = null,
+        bool insertRequest = false)
     {
         var calculationDate = DateOnly.FromDateTime(DateTime.UtcNow);
 
@@ -153,7 +156,7 @@ public class RequestService(
 
         var balance = await holidayBalanceService.GetUserBalance(
             request.UserId,
-            DateOnly.FromDateTime(DateTime.UtcNow));
+            calculationDate);
 
         var debtHours = Math.Max(
             0,
@@ -183,21 +186,36 @@ public class RequestService(
 
         try
         {
+            request.Status = HolidayRequestStatus.Approved;
+
+            if (accountantId != null)
+            {
+                request.ApprovedByUserId = accountantId;
+                request.ApprovedAt = DateTime.UtcNow;
+            }
+
+            // A new request must be inserted before its transactions,
+            // so the transactions can reference its ID.
+            if (insertRequest)
+            {
+                await repo.Insert(request);
+            }
+
             foreach (var transaction in transactions)
             {
-                // Now all allocations belonging to the same request, share the same 
-                // HolidayRequestId.
                 transaction.HolidayRequestId = request.Id;
                 transaction.TransactionType = HolidayTransactionType.Reserved;
                 transaction.TransactionDate = request.StartDate;
                 transaction.Description =
                     $"Holiday request ({request.StartDate:dd-MM-yyyy} to {request.EndDate:dd-MM-yyyy})";
-                
+
                 await transactionRepo.Insert(transaction);
             }
 
-            request.Status = HolidayRequestStatus.Approved;
-            await repo.Update(request);
+            if (!insertRequest)
+            {
+                await repo.Update(request);
+            }
 
             await unitOfWork.CommitTransactionAsync();
         }
@@ -231,7 +249,7 @@ public class RequestService(
         //This reverses all reserved earnings in the transaction history.
         try
         {
-            //Only approved requests have reserverd holiday transactions.
+            //Only approved requests have reserved holiday transactions.
             if (request.Status == HolidayRequestStatus.Approved)
             {
                 var transactions = await transactionRepo.GetByRequestId(request.Id);
@@ -364,4 +382,45 @@ public class RequestService(
             }
         }
     }
+    
+    public async Task CreateHolidayForUserAsync(
+        CreateRequestDto dto,
+        string userId,
+        string accountantId)
+    {
+        if (dto.StartDate > dto.EndDate)
+            throw new ValidationException(
+                "The holiday must start before or on the end date.");
+
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new ValidationException("User id is required.");
+
+        if (string.IsNullOrWhiteSpace(accountantId))
+            throw new ValidationException("Accountant id is required.");
+
+        var user = await userRepo.GetById(userId);
+
+        if (user == null)
+            throw new NotFoundException("The employee was not found.");
+
+        if (await IsOverlapAsync(userId, dto.StartDate, dto.EndDate))
+            throw new ValidationException(
+                "There is overlap with another one of the employee's requests.");
+
+        var request = new HolidayRequest
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            CreatedAt = DateTime.UtcNow,
+            StartDate = dto.StartDate,
+            EndDate = dto.EndDate,
+            Status = HolidayRequestStatus.Pending
+        };
+
+        await ApproveRequestAsync(
+            request,
+            accountantId,
+            insertRequest: true);
+    }
+    
 }

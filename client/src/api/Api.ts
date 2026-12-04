@@ -98,6 +98,23 @@ export interface EmployeebalanceDto {
   totalHours: number;
 }
 
+export interface ProjectedBalanceDto {
+  /** @format decimal */
+  balanceHours: number;
+  upcomingReservations: UpcomingReservationDto[];
+}
+
+export interface UpcomingReservationDto {
+  /** @format guid */
+  requestId: string;
+  /** @format date */
+  startDate: string;
+  /** @format date */
+  endDate: string;
+  /** @format decimal */
+  reservedHours: number;
+}
+
 export interface ExpiringHolidayDto {
   /** @format date */
   expiryDate: string;
@@ -347,6 +364,11 @@ export interface AccountGetAvailableBalanceParams {
   date?: string;
 }
 
+export interface AccountGetProjectedBalanceParams {
+  /** @format date */
+  checkpoint?: string;
+}
+
 export interface EarningGetEarningsForUserParams {
   userId?: string;
 }
@@ -361,6 +383,10 @@ export interface RequestUpdateRequestStatusParams {
 export interface RequestCancelRequestParams {
   /** @format guid */
   requestId?: string;
+}
+
+export interface RequestCreateHolidayForUserParams {
+  userId?: string;
 }
 
 export interface SharedCalendarGetSharedCalendarParams {
@@ -743,6 +769,28 @@ export class Api<
         ...params,
       }),
   };
+  getProjectedBalance = {
+    /**
+     * No description
+     *
+     * @tags Account
+     * @name AccountGetProjectedBalance
+     * @request GET:/GetProjectedBalance
+     * @secure
+     */
+    accountGetProjectedBalance: (
+      query: AccountGetProjectedBalanceParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<ProjectedBalanceDto, any>({
+        path: `/GetProjectedBalance`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+  };
   getExpiringHolidays = {
     /**
      * No description
@@ -921,6 +969,30 @@ export class Api<
         method: "PUT",
         query: query,
         secure: true,
+        ...params,
+      }),
+  };
+  createHolidayForUser = {
+    /**
+     * No description
+     *
+     * @tags Request
+     * @name RequestCreateHolidayForUser
+     * @request POST:/CreateHolidayForUser
+     * @secure
+     */
+    requestCreateHolidayForUser: (
+      query: RequestCreateHolidayForUserParams = {},
+      data: CreateRequestDto,
+      params: RequestParams = {},
+    ) =>
+      this.request<Blob, any>({
+        path: `/CreateHolidayForUser`,
+        method: "POST",
+        query: query,
+        body: data,
+        secure: true,
+        type: ContentType.Json,
         ...params,
       }),
   };
