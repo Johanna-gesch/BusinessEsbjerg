@@ -48,13 +48,30 @@ public class TransactionRepoStub : ITransactionRepo
         return Task.CompletedTask;
     }
 
-    public Task<List<HolidayTransaction>> GetByEarningIds(List<Guid> earningIds, DateOnly date)
+    public Task<List<HolidayTransaction>> GetByEarningIds(
+        List<Guid> earningIds,
+        DateOnly date)
     {
-        throw new NotImplementedException();
+        return Task.FromResult(new List<HolidayTransaction>());
     }
 
-    public Task<int> UpdateReservedTransactionsForRequests(List<Guid> requestIds, DateOnly transactionDate)
+    public Task<int> UpdateReservedTransactionsForRequests(
+        List<Guid> requestIds,
+        DateOnly transactionDate)
     {
-        throw new NotImplementedException();
+        var transactionsToUpdate = Transactions
+            .Where(t =>
+                t.HolidayRequestId.HasValue &&
+                requestIds.Contains(t.HolidayRequestId.Value) &&
+                t.TransactionType == HolidayTransactionType.Reserved)
+            .ToList();
+
+        foreach (var transaction in transactionsToUpdate)
+        {
+            transaction.TransactionType = HolidayTransactionType.Used;
+            transaction.TransactionDate = transactionDate;
+        }
+
+        return Task.FromResult(transactionsToUpdate.Count);
     }
 }
