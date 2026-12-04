@@ -199,7 +199,7 @@ export function HolidayRequestList() {
                 </p>
             )}
 
-            <h3>Holiday requests</h3>
+            <h3 className="request-subsection-title">Holiday requests</h3>
 
             {requests.length === 0 ? (
                 <p className="empty-state">No holiday requests found.</p>
@@ -309,13 +309,13 @@ export function HolidayRequestList() {
                 </div>
             )}
 
-            <h3>Holiday carryover requests</h3>
+            <h3 className="request-subsection-title">Holiday carryover requests</h3>
 
             {transferRequests.length === 0 ? (
                 <p className="empty-state">No carryover requests found.</p>
             ) : (
                 <div className="table-scroll">
-                    <table className="data-table holiday-request-table accountant-request-table">
+                    <table className="data-table holiday-request-table accountant-request-table carryover-request-table">
                         <thead>
                         <tr>
                             <th>Employee</th>
@@ -339,7 +339,7 @@ export function HolidayRequestList() {
                                     <td>{request.userName}</td>
                                     <td>{request.days}</td>
                                     <td>{request.hours.toFixed(2)}</td>
-                                    <td>{formatDate(request.fromExpiryDate)}</td>
+                                    <td className="expiry-date">{formatDate(request.fromExpiryDate)}</td>
                                     <td>{formatDate(request.createdAt)}</td>
                                     <td>
                                         <span className={`request-status is-${getStatusClass(request.status)}`}>

@@ -215,7 +215,7 @@ export function EarningsComponent({user, onTransferCreated}: EarningsProps) {
                 )}
 
                 <div className="transfer-request">
-                    <h3>Carry holiday into next year</h3>
+                    <h3 className="transfer-request-heading">Carry holiday into next year</h3>
 
                     {loadingTransferOption && (
                         <p className="empty-state">Loading transfer options...</p>
@@ -228,7 +228,7 @@ export function EarningsComponent({user, onTransferCreated}: EarningsProps) {
                     )}
 
                     {transferMessage && (
-                        <p className="form-message" role="status">
+                        <p className="form-message form-message-success" role="status">
                             {transferMessage}
                         </p>
                     )}
@@ -244,7 +244,7 @@ export function EarningsComponent({user, onTransferCreated}: EarningsProps) {
                     {!loadingTransferOption &&
                         transferOption &&
                         transferOption.maxDays > 0 && (
-                            <form onSubmit={submitTransferRequest}>
+                            <form className="transfer-request-form" onSubmit={submitTransferRequest}>
                                 <label htmlFor="transfer-days">
                                     Choose whole days to transfer (maximum{" "}
                                     {transferOption.maxDays})
@@ -268,7 +268,7 @@ export function EarningsComponent({user, onTransferCreated}: EarningsProps) {
                                     ))}
                                 </select>
 
-                                <p>
+                                <p className="transfer-hours-summary">
                                     This will transfer{" "}
                                     {(transferDays * transferOption.hoursPerDay).toFixed(2)} hours.
                                 </p>
