@@ -51,6 +51,13 @@ public class EarningRepoStub : IEarningRepo
 
     public Task<List<HolidayEarning>> GetExistingEarnings(List<Guid> accountIds, DateOnly startDate, DateOnly endDate)
     {
-        throw new NotImplementedException();
+        var earnings = _earnings
+            .Where(e => accountIds.Contains(e.HolidayAccountId) &&
+                        e.EarnedDate >= startDate &&
+                        e.EarnedDate <= endDate)
+            .ToList();
+
+        return Task.FromResult(earnings);
+        
     }
 }

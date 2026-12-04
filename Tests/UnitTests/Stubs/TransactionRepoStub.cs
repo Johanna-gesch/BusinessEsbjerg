@@ -74,4 +74,16 @@ public class TransactionRepoStub : ITransactionRepo
 
         return Task.FromResult(transactionsToUpdate.Count);
     }
+
+    public Task<List<HolidayTransaction>> GetByRequestIds(
+        List<Guid> requestIds)
+    {
+        var transactions = Transactions
+            .Where(t =>
+                t.HolidayRequestId.HasValue &&
+                requestIds.Contains(t.HolidayRequestId.Value))
+            .ToList();
+
+        return Task.FromResult(transactions);
+    }
 }
