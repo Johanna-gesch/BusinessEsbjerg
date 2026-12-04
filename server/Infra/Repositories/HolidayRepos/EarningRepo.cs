@@ -65,5 +65,18 @@ public class EarningRepo(MyDatabaseConnection dc) : IEarningRepo
                 e.ExpiryDate <= latestExpiryDate)
             .ToListAsync();
     }
+    
+    public async Task<List<HolidayEarning>> GetExistingEarnings(
+        List<Guid> accountIds,
+        DateOnly startDate,
+        DateOnly endDate)
+    {
+        return await dc.HolidayEarnings
+            .Where(e =>
+                accountIds.Contains(e.HolidayAccountId) &&
+                e.EarnedDate >= startDate &&
+                e.EarnedDate <= endDate)
+            .ToListAsync();
+    }
 
 }

@@ -43,4 +43,9 @@ public class EarningRepoStub : IEarningRepo
     {
         throw new NotImplementedException();
     }
+
+    public Task<List<HolidayEarning>> GetExistingEarnings(List<Guid> accountIds, DateOnly startDate, DateOnly endDate)
+    {
+        throw new NotImplementedException();
+    }
 }

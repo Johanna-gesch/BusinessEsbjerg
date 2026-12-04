@@ -52,4 +52,9 @@ public class TransactionRepoStub : ITransactionRepo
     {
         throw new NotImplementedException();
     }
+
+    public Task<int> UpdateReservedTransactionsForRequests(List<Guid> requestIds, DateOnly transactionDate)
+    {
+        throw new NotImplementedException();
+    }
 }

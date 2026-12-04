@@ -14,6 +14,16 @@ public class ReservedTransactionBackgroundService(
     protected override async Task ExecuteAsync(
         CancellationToken stoppingToken)
     {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(60), stoppingToken);
+        }
+        catch (OperationCanceledException)
+            when (stoppingToken.IsCancellationRequested)
+        {
+            return;
+        }
+        
         while (!stoppingToken.IsCancellationRequested)
         {
             try

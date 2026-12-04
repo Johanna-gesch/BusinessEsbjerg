@@ -14,4 +14,9 @@ public interface IEarningRepo
         List<Guid> accountIds,
         DateOnly today,
         DateOnly latestExpiryDate);
+    
+    Task<List<HolidayEarning>> GetExistingEarnings(
+        List<Guid> accountIds,
+        DateOnly startDate,
+        DateOnly endDate);
 }

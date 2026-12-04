@@ -36,8 +36,10 @@ public class MySeeder(MyDatabaseConnection dc, IPasswordHasher hasher)
     public void Seed()
     {
         InitializeDatabase();
-        
-        if (dc.Users.Count() == 0)
+
+        // Insert users if the table is empty
+        if (!dc.Users.Any())
+        {
             for (int i = 1; i <= 10; i++)
             {
                 dc.Insert(new User
@@ -48,25 +50,52 @@ public class MySeeder(MyDatabaseConnection dc, IPasswordHasher hasher)
                     IsActive = true
                 });
             }
-        
-        var users = dc.Users.ToList();
-        
-        foreach (var user in users)
-        {
-            EnsureHolidayAccounts(user.UserId);
         }
 
-        if (dc.WorkScheduleHistories.Count() == 0)
+        // Fetch all users once
+        var users = dc.Users.ToList();
+
+        // Fetch all holiday accounts once
+        var existingAccounts = dc.HolidayAccounts.ToList();
+
+        // Find and insert missing holiday accounts
+        foreach (var user in users)
         {
-            // Hent alle brugere færdigt, inden vi begynder at indsætte.
-            
+            if (!existingAccounts.Any(a =>
+                    a.UserId == user.UserId &&
+                    a.Type == HolidayType.Week1_5))
+            {
+                dc.Insert(new HolidayAccount
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = user.UserId,
+                    Type = HolidayType.Week1_5
+                });
+            }
+
+            if (!existingAccounts.Any(a =>
+                    a.UserId == user.UserId &&
+                    a.Type == HolidayType.Week6))
+            {
+                dc.Insert(new HolidayAccount
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = user.UserId,
+                    Type = HolidayType.Week6
+                });
+            }
+        }
+
+        // Insert work schedule history if the table is empty
+        if (!dc.WorkScheduleHistories.Any())
+        {
             foreach (var user in users)
             {
                 dc.Insert(new WorkScheduleHistory
                 {
                     Id = Guid.NewGuid(),
                     EffectiveFrom = new DateOnly(2026, 09, 05),
-                    UserId = $"{user.UserId}",
+                    UserId = user.UserId,
                     MondayHours = 7.5m,
                     TuesdayHours = 7.5m,
                     WednesdayHours = 7.5m,
@@ -75,7 +104,6 @@ public class MySeeder(MyDatabaseConnection dc, IPasswordHasher hasher)
                 });
             }
         }
-            
     }
 
     public void SeedForTests()
