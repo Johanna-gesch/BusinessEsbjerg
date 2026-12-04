@@ -14,22 +14,44 @@ import LoginPage from "@/FullPages/LoginPage.tsx";
 import {Dashboard} from "@/FullPages/Dashboard.tsx";
 import {CalendarPage} from "@/FullPages/CalendarPage.tsx";
 import {AccountantPage} from "@/FullPages/AccountantPage.tsx";
+import {RequireRole} from "@/Components/RequireRole.tsx";
+import {UserRole} from "@/api/Api.ts";
 
 const router = createBrowserRouter([
     {
         path: "/", element:<LoginPage/>,
     },
     {
-        path: "/admin", element: <AdminPage />
+        path: "/admin",
+        element: (
+            <RequireRole roles={[UserRole.Admin]}>
+                <AdminPage />
+            </RequireRole>
+        )
     },
     {
-        path: "/dashboard", element: <Dashboard />
+        path: "/dashboard",
+        element: (
+            <RequireRole roles={[UserRole.User, UserRole.Admin]}>
+                <Dashboard />
+            </RequireRole>
+        )
     },
     {
-        path: "/sharedcalendar", element: <CalendarPage/>
+        path: "/sharedcalendar",
+        element: (
+            <RequireRole roles={[UserRole.User, UserRole.Admin]}>
+                <CalendarPage />
+            </RequireRole>
+        )
     },
     {
-        path: "/accountant", element: <AccountantPage/>
+        path: "/accountant",
+        element: (
+            <RequireRole roles={[UserRole.Accountant]}>
+                <AccountantPage />
+            </RequireRole>
+        )
     }
 ]);
 

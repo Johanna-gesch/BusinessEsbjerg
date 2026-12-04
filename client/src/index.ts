@@ -8,6 +8,9 @@ const server = serve({
   port: 3000,
 
   routes: {
+    "/robots.txt": new Response("User-agent: *\nAllow: /\n", {
+      headers: { "Content-Type": "text/plain" },
+    }),
     "/*": index,
   },
 
@@ -15,6 +18,9 @@ const server = serve({
     hmr: true,
     console: true,
   },
+
+
 });
+
 
 console.log(`🚀 Server running at ${server.url}`);

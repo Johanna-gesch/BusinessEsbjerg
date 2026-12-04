@@ -47,21 +47,23 @@ export function CreateCalendarDayForm(){
             <h2>Create public holiday</h2>
 
             <div>
-                <label>Date</label>
+                <label htmlFor="holiday-date">Date</label>
                 <input
+                    id="holiday-date"
                     type="date"
                     value={date}
-                    onChange={e => setDate(e.target.value)}
+                    onChange={(e) => setDate(e.target.value)}
                 />
             </div>
 
             <div>
-                <label>Name</label>
+                <label htmlFor="holiday-name">Name</label>
                 <input
+                    id="holiday-name"
                     type="text"
                     placeholder="Public holiday"
                     value={name}
-                    onChange={e => setName(e.target.value)}
+                    onChange={(e) => setName(e.target.value)}
                 />
             </div>
 
