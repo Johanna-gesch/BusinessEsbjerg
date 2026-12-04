@@ -225,6 +225,8 @@ export interface TransferOptionDto {
   maxDays: number;
   /** @format date */
   expiryDate?: string | null;
+  /** @format decimal */
+  hoursPerDay: number;
 }
 
 export interface CreateTransferRequestDto {

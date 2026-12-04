@@ -114,7 +114,8 @@ public class TransferService(
         return new TransferOptionDto
         {
             ExpiryDate = expiryDate,
-            MaxDays = Math.Min(wholeDaysAvailable, Math.Min(workDays, MaxTransferDays))
+            MaxDays = Math.Min(wholeDaysAvailable, Math.Min(workDays, MaxTransferDays)),
+            HoursPerDay = hoursPerDay
         };
     }
 
@@ -240,16 +241,13 @@ public class TransferService(
         if (decimal.Round(sources.Sum(r => r.Hours), 2) < request.Hours)
             throw new ValidationException(
                 "The employee no longer has enough holiday to transfer.");
-
-        // The transferred earning becomes available the day after the original expiry date.
-        var availableFrom = request.FromExpiryDate.AddDays(1);
-
+        
         var carriedEarning = new HolidayEarning
         {
             Id = Guid.NewGuid(),
             UserId = request.UserId,
             HolidayAccountId = account.Id,
-            EarnedDate = availableFrom,
+            EarnedDate = sources.Max(r => r.Earning.EarnedDate).AddDays(1),
             EarnedHours = 0,
             EarnedDays = 0,
             ExpiryDate = request.FromExpiryDate.AddYears(1)
@@ -285,7 +283,7 @@ public class TransferService(
                 account.Id,
                 carriedEarning.Id,
                 request.Hours,
-                availableFrom,
+                today,
                 HolidayTransactionType.TransferredIn,
                 "Transferred from the previous holiday year"));
 
