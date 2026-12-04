@@ -15,4 +15,8 @@ public interface ITransactionRepo
     Task<List<HolidayTransaction>> GetByEarningIds(
         List<Guid> earningIds,
         DateOnly date);
+    
+    Task<int> UpdateReservedTransactionsForRequests(
+        List<Guid> requestIds,
+        DateOnly transactionDate);
 }

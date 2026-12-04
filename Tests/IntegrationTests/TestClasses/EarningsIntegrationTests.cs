@@ -52,7 +52,7 @@ public class EarningsIntegrationTests : IClassFixture<CustomWebApplicationFactor
             );
 
             // Act
-            await earningService.ProcessMonthlyEarningsForUser(
+            await earningService.SaveMissingMonthlyEarnings(
                 userId,
                 monthStart,
                 monthEnd
