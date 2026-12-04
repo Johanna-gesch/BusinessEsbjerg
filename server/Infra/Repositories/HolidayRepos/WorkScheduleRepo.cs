@@ -71,4 +71,11 @@ public class WorkScheduleRepo(MyDatabaseConnection dc) : IWorkScheduleRepo
             .Where(h => h.EffectiveFrom <= end)
             .ToListAsync();
     }
+    
+    public async Task<bool> ExistsOnDate(string userId, DateOnly date)
+    {
+        return await dc.GetTable<WorkScheduleHistory>()
+            .AnyAsync(h => h.UserId == userId &&
+                           h.EffectiveFrom == date);
+    }
 }

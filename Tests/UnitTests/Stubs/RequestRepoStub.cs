@@ -59,4 +59,19 @@ public class RequestRepoStub : IRequestRepo
 
         return await Task.FromResult(requests);
     }
+
+    public Task<bool> HasOverlappingRequest(
+        string userId,
+        DateOnly startDate,
+        DateOnly endDate)
+    {
+        var hasOverlap = _holidayRequests.Any(r =>
+            r.UserId == userId &&
+            r.Status != HolidayRequestStatus.Rejected &&
+            r.Status != HolidayRequestStatus.Cancelled &&
+            startDate <= r.EndDate &&
+            endDate >= r.StartDate);
+
+        return Task.FromResult(hasOverlap);
+    }
 }

@@ -1,5 +1,11 @@
 # BusinessEsbjerg Holiday Planner
 
+## Link for deployed system
+
+[Swagger](https://holidayplanner-api.fly.dev/swagger/index.html)
+
+[Client](https://holidayplanner.fly.dev/)
+
 ## Security Policies
 We make use of both authentication and authorization in our application.
 
@@ -61,14 +67,7 @@ even when it is comprised of several holiday earnings.
 #### Frontend
 The frontend is built with React, and connected to the backend through a generated API client. Login and role-based 
 navigation are implemented. The employee dashboard displays holiday earnings and balances, as well as a transaction
-history component. 
-
-
-## Link for deployed system
-
-[Swagger](https://holidayplanner-api.fly.dev/swagger/index.html)
-
-[Client](https://holidayplanner.fly.dev/)
+history component.
 
 ## Testing strategy
 We have chosen to use a test-last approach rather that TDD.  
@@ -107,7 +106,7 @@ about why the applictaion suddenly stops working.
 
 If we were to continue working on this project, we would ensure that an employee could choose which holiday account
 they would use to request a holiday. In this version of the project, the system uses earnings from both accounts, 
-preferring earnings with the nearest expiration date. 
+preferring earnings with the nearest expiration date.
 
 ## AI disclosure
 AI tools have been used throughout the development of this project. The tools used by the group include ChatGPT, Claude, 

@@ -2,6 +2,7 @@
 using Infra.Repositories.Interfaces;
 using LinqToDB;
 using LinqToDB.Async;
+using LinqToDB.Data;
 
 namespace Infra.Repositories.HolidayRepos;
 
@@ -31,5 +32,10 @@ public class AccountRepo(MyDatabaseConnection dc) : IAccountRepo
     public async Task<List<HolidayAccount>> GetAllAsync()
     {
         return await dc.HolidayAccounts.ToListAsync();
+    }
+    
+    public async Task InsertManyAsync(IEnumerable<HolidayAccount> accounts)
+    {
+        await dc.BulkCopyAsync(accounts);
     }
 }

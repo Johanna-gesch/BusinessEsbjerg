@@ -6,7 +6,7 @@ namespace Tests.UnitTests.Stubs;
 public class AccountRepoStub : IAccountRepo
 {
     public List<HolidayAccount> Accounts { get; } = new();
-    
+
     public Task InsertAsync(HolidayAccount account)
     {
         Accounts.Add(account);
@@ -30,6 +30,12 @@ public class AccountRepoStub : IAccountRepo
 
     public Task<List<HolidayAccount>> GetAllAsync()
     {
-        throw new NotImplementedException();
+        return Task.FromResult(Accounts.ToList());
+    }
+
+    public Task InsertManyAsync(IEnumerable<HolidayAccount> accounts)
+    {
+        Accounts.AddRange(accounts);
+        return Task.CompletedTask;
     }
 }

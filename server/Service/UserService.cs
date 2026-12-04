@@ -3,6 +3,7 @@ using Infra.Entities.Users;
 using Service.DTOs.UserDTOs;
 using Infra.Repositories.Interfaces;
 using Service.HolidayServices;
+using Service.HolidayServices.Accounts;
 using Service.Security;
 
 namespace Service;

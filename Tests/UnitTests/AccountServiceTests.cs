@@ -4,6 +4,7 @@ using Infra.Entities;
 using Infra.Entities.HolidayTracking.Accounts;
 using Service.DTOs.HolidayDTOs;
 using Service.HolidayServices;
+using Service.HolidayServices.Accounts;
 using Tests.UnitTests.Stubs;
 
 namespace Tests.UnitTests;

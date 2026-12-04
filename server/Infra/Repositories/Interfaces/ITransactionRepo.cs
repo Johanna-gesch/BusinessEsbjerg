@@ -19,4 +19,8 @@ public interface ITransactionRepo
     Task<int> UpdateReservedTransactionsForRequests(
         List<Guid> requestIds,
         DateOnly transactionDate);
+    
+    Task<List<HolidayTransaction>> GetReservedByRequestId(Guid requestId);
+    
+    Task InsertMany(IEnumerable<HolidayTransaction> transactions);
 }

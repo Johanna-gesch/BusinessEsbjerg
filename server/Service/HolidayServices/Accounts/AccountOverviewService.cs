@@ -3,7 +3,7 @@ using Infra.Entities.HolidayTracking.Transactions;
 using Infra.Repositories.Interfaces;
 using Service.DTOs;
 
-namespace Service.HolidayServices;
+namespace Service.HolidayServices.Accounts;
 
 public class AccountOverviewService (IUserRepo userRepo, IAccountOverviewRepo overviewRepo)
 {
@@ -15,8 +15,6 @@ public class AccountOverviewService (IUserRepo userRepo, IAccountOverviewRepo ov
         var transactions = await overviewRepo.GetEarningTransactionsUpTo(date);
         
         var transactionHoursByEarning = transactions
-            .Where(t => t.HolidayEarningId != null
-                        && t.TransactionType != HolidayTransactionType.Earned)
             .GroupBy(t => t.HolidayEarningId!.Value)
             .ToDictionary(g => g.Key, g => g.Sum(t => t.AmountHours));
 
@@ -45,7 +43,7 @@ public class AccountOverviewService (IUserRepo userRepo, IAccountOverviewRepo ov
 
         var result = new List<EmployeebalanceDto>();
 
-        foreach (var user in users.Where(u => u.IsActive).OrderBy(u => u.Username))
+        foreach (var user in users.OrderBy(u => u.Username))
         {
             var row = new EmployeebalanceDto
             {

@@ -67,4 +67,11 @@ public class WorkScheduleRepoStub : IWorkScheduleRepo
 
         return Task.FromResult(schedules);
     }
+
+    public Task<bool> ExistsOnDate(string userId, DateOnly date)
+    {
+        return Task.FromResult(History.Any(h =>
+            h.UserId == userId &&
+            h.EffectiveFrom == date));
+    }
 }

@@ -46,7 +46,7 @@ public class EarningService(
             .Select(e => (e.HolidayAccountId, e.EarnedDate))
             .ToHashSet();
 
-        await SaveMissingMonthlyEarnings(
+        await ProcessMonthlyEarningsForUser(
             userId,
             monthStart,
             monthEnd,
@@ -56,7 +56,7 @@ public class EarningService(
     }
 
     // Processes earnings using already retrieved accounts and schedules.
-    private async Task SaveMissingMonthlyEarnings(
+    private async Task ProcessMonthlyEarningsForUser(
         string userId,
         DateOnly monthStart,
         DateOnly monthEnd,
@@ -185,7 +185,7 @@ public class EarningService(
 
                 var monthEnd = monthStart.AddMonths(1).AddDays(-1);
 
-                await SaveMissingMonthlyEarnings(
+                await ProcessMonthlyEarningsForUser(
                     user.UserId,
                     monthStart,
                     monthEnd,

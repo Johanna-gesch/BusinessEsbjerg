@@ -45,5 +45,19 @@ public class RequestRepo(MyDatabaseConnection dc) : IRequestRepo
             .Where(r =>
                 r.Status == HolidayRequestStatus.Approved &&
                 r.StartDate <= date)
-            .ToListAsync();    }
+            .ToListAsync();    
+    }
+    
+    public async Task<bool> HasOverlappingRequest(
+        string userId,
+        DateOnly startDate,
+        DateOnly endDate)
+    {
+        return await dc.HolidayRequests.AnyAsync(r =>
+            r.UserId == userId &&
+            r.Status != HolidayRequestStatus.Rejected &&
+            r.Status != HolidayRequestStatus.Cancelled &&
+            startDate <= r.EndDate &&
+            endDate >= r.StartDate);
+    }
 }
