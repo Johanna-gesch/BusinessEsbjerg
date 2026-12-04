@@ -110,7 +110,7 @@ export function MyHolidayRequests() {
                 </p>
             )}
 
-            <h3>Holiday requests</h3>
+            <h3 className="request-subsection-title">Holiday requests</h3>
 
             {requests.length === 0 ? (
                 <p className="empty-state">
@@ -168,7 +168,7 @@ export function MyHolidayRequests() {
                 </div>
             )}
 
-            <h3>Holiday carryover requests</h3>
+            <h3 className="request-subsection-title">Holiday carryover requests</h3>
 
             {transferRequests.length === 0 ? (
                 <p className="empty-state">
@@ -176,7 +176,7 @@ export function MyHolidayRequests() {
                 </p>
             ) : (
                 <div className="table-scroll">
-                    <table className="data-table holiday-request-table">
+                    <table className="data-table holiday-request-table carryover-request-table">
                         <thead>
                         <tr>
                             <th>Days</th>
@@ -193,7 +193,7 @@ export function MyHolidayRequests() {
                             <tr key={request.id}>
                                 <td>{request.days}</td>
                                 <td>{request.hours.toFixed(2)}</td>
-                                <td>{request.fromExpiryDate}</td>
+                                <td className="expiry-date">{request.fromExpiryDate}</td>
                                 <td>
                                     {new Date(request.createdAt).toLocaleDateString("da-DK")}
                                 </td>

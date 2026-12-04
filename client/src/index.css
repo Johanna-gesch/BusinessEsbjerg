@@ -255,3 +255,129 @@ button:disabled { cursor: not-allowed; opacity: 0.5; box-shadow: none; }
     max-height: 85vh;
     overflow-y: auto;
 }
+
+/* Carryover, expiry reminders, and projected holiday balance */
+.request-subsection-title {
+    margin: 20px 0 12px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    font-size: 1rem;
+}
+.transfer-request {
+    margin-top: 22px;
+    padding: 18px;
+    border: 1px solid #e0ebf1;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.78);
+}
+.transfer-request-heading { margin-bottom: 12px; font-size: 1rem; }
+.transfer-request-form { display: grid; gap: 11px; }
+.transfer-request-form label { line-height: 1.5; }
+.transfer-request-form select { max-width: 360px; }
+.transfer-request-form .transfer-hours-summary { margin: 0; color: #496578; font-size: 0.9rem; font-weight: 650; }
+.transfer-request-form button { justify-self: start; }
+
+.projected-balance { display: grid; gap: 11px; margin-top: 20px; }
+.projected-balance h2 { margin-bottom: 2px; }
+.projected-balance label { margin-bottom: -5px; }
+.projected-balance input { max-width: 390px; }
+.projected-balance-results { margin-top: 7px; padding-top: 17px; border-top: 1px solid var(--line); }
+.projected-balance-total { margin-bottom: 0; color: #2d7297; font-size: 1.05rem; font-weight: 750; }
+.projected-reservations { margin-top: 18px; }
+.projected-reservations h4 { margin: 0 0 10px; color: #45667b; font-size: 0.93rem; }
+.projected-reservation { margin-top: 8px; padding: 12px 14px; border: 1px solid #e7eef2; border-radius: 11px; background: #f8fbfd; }
+.projected-reservation p { margin: 0; font-size: 0.9rem; }
+.projected-reservation p + p { margin-top: 4px; }
+
+.expiry-date { color: #a33f49; font-weight: 750; }
+.data-table td.expiry-date { color: #a33f49; font-weight: 750; }
+.expiry-heading { color: #a33f49; }
+.holiday-expiry-reminder.surface-card { margin-bottom: 20px; }
+.holiday-expiry-reminder > .expiry-heading { margin-bottom: 12px; }
+.holiday-expiry-reminder > p { margin-bottom: 16px; }
+.holiday-expiry-list { display: grid; gap: 10px; }
+.holiday-expiry-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 15px 16px;
+    border: 1px solid #e7edf1;
+    border-radius: 13px;
+    background: #f9fbfd;
+}
+.holiday-expiry-copy { flex: 1; min-width: 0; color: #50697a; line-height: 1.6; }
+.holiday-expiry-item > button { flex: 0 0 auto; }
+.success-message {
+    margin: 14px 0 0;
+    padding: 11px 13px;
+    border: 1px solid #d6e9df;
+    border-radius: 10px;
+    background: #f5fbf7;
+    color: #3d785f;
+}
+
+.expiring-popup-overlay { background: rgba(28, 51, 68, 0.4); backdrop-filter: blur(3px); }
+.expiring-popup {
+    position: relative;
+    border: 1px solid #e1eaf0;
+    border-radius: 20px;
+    color: var(--ink);
+    box-shadow: 0 24px 70px rgba(23, 51, 70, 0.22);
+}
+.expiring-popup > h2 { padding-right: 28px; }
+.expiring-popup > p { margin-bottom: 18px; }
+.expiring-popup-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    display: grid;
+    width: 36px;
+    min-height: 36px;
+    padding: 0;
+    place-items: center;
+    border: 1px solid #dce7ee;
+    border-radius: 10px;
+    background: #fff;
+    color: #62798a;
+    font-size: 1.15rem;
+}
+.expiring-popup-close:hover { background: #f4f9fc; color: #284a61; }
+.expiring-holiday-item {
+    margin-top: 12px;
+    padding: 16px;
+    border: 1px solid #f0dfda;
+    border-radius: 13px;
+    background: #fff9f7;
+}
+.expiring-holiday-item h3 { margin-bottom: 8px; font-size: 1rem; }
+.expiring-holiday-item p { margin-bottom: 6px; font-size: 0.92rem; }
+.expiring-holiday-item p:last-child { margin-bottom: 0; }
+
+.schedule-holiday-modal {
+    width: min(460px, 100%);
+    padding: 28px;
+    border: 1px solid #e1eaf0;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 24px 70px rgba(23, 51, 70, 0.22);
+}
+.schedule-holiday-modal h2 { margin-bottom: 10px; }
+.schedule-holiday-modal form { display: grid; gap: 10px; }
+.schedule-holiday-modal form > label:not(:first-child) { margin-top: 4px; }
+.schedule-holiday-modal .error-message {
+    margin: 2px 0 0;
+    padding: 11px 13px;
+    border: 1px solid #f0d7d7;
+    border-radius: 10px;
+    background: #fff8f7;
+    color: #a65353;
+}
+.modal-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 9px; margin-top: 7px; }
+
+@media (max-width: 560px) {
+    .holiday-expiry-item { align-items: stretch; flex-direction: column; gap: 12px; }
+    .holiday-expiry-item > button { align-self: flex-start; }
+    .modal-actions > button { flex: 1; }
+    .schedule-holiday-modal { padding: 22px; }
+}
