@@ -143,6 +143,9 @@ public class EarningService(
             1
         ).AddMonths(-1);
 
+        // Collect the accounts and schedules for each user
+        var userContexts = new List<UserEarningContext>();
+
         foreach (var user in users)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -162,22 +165,64 @@ public class EarningService(
             // Start with the month of the user's first work schedule.
             var firstScheduleDate = schedules.Min(s => s.EffectiveFrom);
 
-            var monthStart = new DateOnly(
+            var firstMonth = new DateOnly(
                 firstScheduleDate.Year,
                 firstScheduleDate.Month,
                 1
             );
-            
-            var accountIds = accounts.Select(a => a.Id).ToList();
 
-            var existingRecords = await earningRepo.GetExistingEarnings(
-                accountIds,
-                monthStart,
-                lastCompletedMonth);
+            userContexts.Add(new UserEarningContext(
+                user.UserId,
+                accounts,
+                schedules,
+                firstMonth
+            ));
+        }
+        if (userContexts.Count == 0)
+            return;
 
-            var existingEarnings = existingRecords
-                .Select(e => (e.HolidayAccountId, e.EarnedDate))
+        // Collect every account ID across all users.
+        var allAccountIds = userContexts
+            .SelectMany(context => context.Accounts)
+            .Select(account => account.Id)
+            .Distinct()
+            .ToList();
+
+        // Retrieve existing earnings for all users in one query.
+        var earliestMonth = userContexts.Min(context => context.FirstMonth);
+
+        var existingRecords = allAccountIds.Count == 0
+            ? new List<HolidayEarning>()
+            : await earningRepo.GetExistingEarnings(
+                allAccountIds,
+                earliestMonth,
+                lastCompletedMonth
+            );
+
+        // Create a lookup that can be checked without further database calls.
+        var existingEarnings = existingRecords
+            .Select(e => (
+                AccountId: e.HolidayAccountId,
+                EarnedDate: e.EarnedDate
+            ))
+            .ToHashSet();
+
+        // Process each user using the already retrieved data.
+        foreach (var context in userContexts)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var userAccountIds = context.Accounts
+                .Select(account => account.Id)
                 .ToHashSet();
+
+            var userExistingEarnings = existingEarnings
+                .Where(e =>
+                    userAccountIds.Contains(e.AccountId) &&
+                    e.EarnedDate >= context.FirstMonth)
+                .ToHashSet();
+
+            var monthStart = context.FirstMonth;
 
             while (monthStart <= lastCompletedMonth)
             {
@@ -186,19 +231,19 @@ public class EarningService(
                 var monthEnd = monthStart.AddMonths(1).AddDays(-1);
 
                 await SaveMissingMonthlyEarnings(
-                    user.UserId,
+                    context.UserId,
                     monthStart,
                     monthEnd,
-                    accounts,
-                    schedules,
-                    existingEarnings);
+                    context.Accounts,
+                    context.Schedules,
+                    userExistingEarnings
+                );
 
                 monthStart = monthStart.AddMonths(1);
             }
         }
     }
-
-
+    
     public async Task<UserEarningsDto> GetEarningsByUser(string userId)
     {
         var accounts = await accountRepo.GetUserAccountsAsync(userId);
@@ -256,73 +301,107 @@ public class EarningService(
     }
     
     public async Task<decimal> CalculateProjectedEarnings(
-        string userId,
-        Guid accountId,
-        DateOnly checkpoint)
+    string userId,
+    Guid accountId,
+    DateOnly checkpoint)
+{
+    var accounts = await accountRepo.GetUserAccountsAsync(userId);
+
+    var account = accounts.SingleOrDefault(a => a.Id == accountId)
+                  ?? throw new ValidationException("Holiday account not found.");
+
+    var schedules = await workScheduleRepo.GetHistoryForUser(userId);
+
+    if (schedules.Count == 0)
+        throw new ValidationException("No work schedule history found.");
+
+    var today = DateOnly.FromDateTime(DateTime.Today);
+
+    // Actual earnings before the current month are already
+    // included in the employee's actual balance.
+    var monthStart = new DateOnly(today.Year, today.Month, 1);
+
+    if (checkpoint < monthStart)
+        return 0;
+
+    // Find the last completed month on or before the checkpoint.
+    var lastCompletedMonth = new DateOnly(
+        checkpoint.Year,
+        checkpoint.Month,
+        1
+    );
+
+    if (checkpoint < lastCompletedMonth.AddMonths(1).AddDays(-1))
+        lastCompletedMonth = lastCompletedMonth.AddMonths(-1);
+
+    if (lastCompletedMonth < monthStart)
+        return 0;
+
+    // Retrieve all existing earnings in one database query.
+    var existingRecords = await earningRepo.GetExistingEarnings(
+        new List<Guid> { accountId },
+        monthStart,
+        lastCompletedMonth
+    );
+
+    // Match the previous EarningsExist behaviour:
+    // only earnings with positive hours count as recorded.
+    var existingEarnedDates = existingRecords
+        .Where(e => e.EarnedHours > 0)
+        .Select(e => e.EarnedDate)
+        .ToHashSet();
+
+    decimal projectedHours = 0;
+
+    // Only project completed months.
+    while (monthStart <= lastCompletedMonth)
     {
-        var accounts = await accountRepo.GetUserAccountsAsync(userId);
-
-        var account = accounts.SingleOrDefault(a => a.Id == accountId)
-                      ?? throw new ValidationException("Holiday account not found.");
-
-        var schedules = await workScheduleRepo.GetHistoryForUser(userId);
-
-        if (schedules.Count == 0)
-            throw new ValidationException("No work schedule history found.");
-
-        var today = DateOnly.FromDateTime(DateTime.Today);
-
-        // Actual earnings before the current month are already
-        // included in the employee's actual balance.
-        var monthStart = new DateOnly(today.Year, today.Month, 1);
-
-        if (checkpoint < monthStart)
-            return 0;
-
-        decimal projectedHours = 0;
-
-        // This checks if the checkpoint is after or on the last day of the month 
-        while (monthStart.AddMonths(1).AddDays(-1) <= checkpoint)
+        // Do not project earnings that have already been recorded.
+        if (!existingEarnedDates.Contains(monthStart))
         {
-            // Do not project earnings that have already been recorded.
-            if (!await earningRepo.EarningsExist(accountId, monthStart))
+            var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+
+            var result = earningCalculator.CalculateMonthlyEarnings(
+                schedules,
+                monthStart,
+                monthEnd
+            );
+
+            decimal earnedHours = account.Type switch
             {
-                var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+                HolidayType.Week1_5 => result.Week1_5Hours,
+                HolidayType.Week6 => result.Week6Hours,
+                _ => throw new ValidationException("Invalid holiday account type.")
+            };
 
-                var result = earningCalculator.CalculateMonthlyEarnings(
-                    schedules,
-                    monthStart,
-                    monthEnd
-                );
+            var expiryDate = account.Type switch
+            {
+                HolidayType.Week1_5 => CalculateWeek1_5ExpiryDate(monthStart),
+                HolidayType.Week6 => CalculateWeek6ExpiryDate(monthStart),
+                _ => throw new ValidationException("Invalid holiday account type.")
+            };
 
-                decimal earnedHours = account.Type switch
-                {
-                    HolidayType.Week1_5 => result.Week1_5Hours,
-                    HolidayType.Week6 => result.Week6Hours,
-                    _ => throw new ValidationException("Invalid holiday account type.")
-                };
+            // Only include earnings that are usable and not expired
+            // on the checkpoint date.
+            bool availableOnCheckpoint =
+                expiryDate >= checkpoint &&
+                (account.Type != HolidayType.Week6 ||
+                 checkpoint >= new DateOnly(monthStart.Year + 1, 5, 1));
 
-                var expiryDate = account.Type switch
-                {
-                    HolidayType.Week1_5 => CalculateWeek1_5ExpiryDate(monthStart),
-                    HolidayType.Week6 => CalculateWeek6ExpiryDate(monthStart),
-                    _ => throw new ValidationException("Invalid holiday account type.")
-                };
-
-                // Only include earnings that are usable and not expired
-                // on the checkpoint date.
-                bool availableOnCheckpoint =
-                    expiryDate >= checkpoint &&
-                    (account.Type != HolidayType.Week6 ||
-                     checkpoint >= new DateOnly(monthStart.Year + 1, 5, 1));
-
-                if (availableOnCheckpoint)
-                    projectedHours += earnedHours;
-            }
-
-            monthStart = monthStart.AddMonths(1);
+            if (availableOnCheckpoint)
+                projectedHours += earnedHours;
         }
 
-        return decimal.Round(projectedHours, 2);
+        monthStart = monthStart.AddMonths(1);
     }
+
+    return decimal.Round(projectedHours, 2);
+}
+    
+    private sealed record UserEarningContext(
+        string UserId,
+        ICollection<HolidayAccount> Accounts,
+        List<WorkScheduleHistory> Schedules,
+        DateOnly FirstMonth
+    );
 }
