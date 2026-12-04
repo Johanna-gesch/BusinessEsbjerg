@@ -3,6 +3,7 @@ import {SharedCalendar} from "@/Components/CalendarComponents/SharedCalendar.tsx
 import {HolidayRequestForm} from "@/Components/RequestComponents/HolidayRequestForm.tsx";
 import {getUserFromToken} from "@/auth/getUserFromToken.ts";
 import {UserRole} from "@/api/Api.ts";
+import {ProjectedBalance} from "@/Components/AccountComponents/ProjectedBalance.tsx";
 
 /** Shows the shared calendar */
 export function CalendarPage() {
@@ -29,6 +30,8 @@ export function CalendarPage() {
             </header>
 
             <SharedCalendar />
+
+            <ProjectedBalance />
 
             {!isAccountant && <HolidayRequestForm />}
         </main>

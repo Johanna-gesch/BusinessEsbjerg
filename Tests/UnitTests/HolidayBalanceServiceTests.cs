@@ -32,6 +32,7 @@ public class HolidayBalanceServiceTests
         _earningRepo = new EarningRepoStub();
         _transactionRepo = new TransactionRepoStub();
         _workScheduleRepo = new WorkScheduleRepoStub();
+        var requestRepoStub = new RequestRepoStub();
         var userRepo = new UserRepoStub();
 
         var workScheduleService = new WorkScheduleService(
@@ -51,7 +52,9 @@ public class HolidayBalanceServiceTests
             _accountRepo,
             workScheduleService,
             earningService,
-            userRepo);
+            userRepo,
+            requestRepoStub
+            );
     }
 
     [Fact]
@@ -129,7 +132,6 @@ public class HolidayBalanceServiceTests
         // Assert
         Assert.Equal(27m, balance);
     }
-
     
     [Fact]
     public async Task GetAvailableBalance_AfterReservationConversion()
@@ -176,6 +178,96 @@ public class HolidayBalanceServiceTests
 
         // Assert
         Assert.Equal(27m, balance);
+    }
+    
+    [Fact]
+    public async Task GetUserProjectedBalance_CombinesBothAccounts()
+    {
+        // Arrange
+        var checkpoint = new DateOnly(2028, 6, 1);
+
+        var week1_5Account = new HolidayAccount
+        {
+            Id = _accountId,
+            UserId = UserId,
+            Type = HolidayType.Week1_5
+        };
+
+        var week6AccountId = Guid.NewGuid();
+
+        var week6Account = new HolidayAccount
+        {
+            Id = week6AccountId,
+            UserId = UserId,
+            Type = HolidayType.Week6
+        };
+
+        _accountRepo.Accounts.Add(week1_5Account);
+        _accountRepo.Accounts.Add(week6Account);
+
+        // Add earnings to both accounts.
+        _earningRepo.AddEarning(new HolidayEarning
+        {
+            Id = _earningId,
+            HolidayAccountId = _accountId,
+            UserId = UserId,
+            EarnedDate = _today.AddMonths(-2),
+            EarnedHours = 20m,
+            EarnedDays = 20m / 7.4m,
+            ExpiryDate = checkpoint.AddYears(1)
+        });
+
+        var week6EarningId = Guid.NewGuid();
+
+        _earningRepo.AddEarning(new HolidayEarning
+        {
+            Id = week6EarningId,
+            HolidayAccountId = week6AccountId,
+            UserId = UserId,
+            EarnedDate = new DateOnly(2026, 1, 1),
+            EarnedHours = 15m,
+            EarnedDays = 15m / 7.4m,
+            ExpiryDate = checkpoint.AddYears(1)
+        });
+        
+        var monthStart = new DateOnly(_today.Year, _today.Month, 1);
+
+        while (monthStart.AddMonths(1).AddDays(-1) <= checkpoint)
+        {
+            foreach (var accountId in new[] { week1_5Account.Id, week6Account.Id })
+            {
+                _earningRepo.AddEarning(new HolidayEarning
+                {
+                    HolidayAccountId = accountId,
+                    EarnedDate = monthStart,
+                    EarnedHours = 0,
+                    ExpiryDate = monthStart.AddYears(1)
+                });
+            }
+
+            monthStart = monthStart.AddMonths(1);
+        }
+        
+        _workScheduleRepo.History.Add(new WorkScheduleHistory
+        {
+            UserId = UserId,
+            EffectiveFrom = _today.AddYears(-1),
+            MondayHours = 7.4m,
+            TuesdayHours = 7.4m,
+            WednesdayHours = 7.4m,
+            ThursdayHours = 7.4m,
+            FridayHours = 7.4m
+        });
+
+        // Act
+        var result = await _service.GetUserProjectedBalance(
+            UserId,
+            checkpoint,
+            excludeRequestTransactions: false
+        );
+
+        // Assert
+        Assert.Equal(35m, result);
     }
 
     #region Helper methods
