@@ -54,29 +54,39 @@ export function CreateUserForm({setUsers}: CreateUserFormProps) {
         >
             <h2>Create user</h2>
 
-            <input
-                aria-label="Username"
-                placeholder="username"
-                value={usernameField}
-                onChange={e => setUsernameField(e.target.value)}
-            />
+            <div>
+                <label htmlFor="create-username">Username</label>
+                <input
+                    id="create-username"
+                    placeholder="username"
+                    value={usernameField}
+                    onChange={(e) => setUsernameField(e.target.value)}
+                />
+            </div>
 
-            <input
-                aria-label="Password"
-                type="password"
-                placeholder="password"
-                value={passwordField}
-                onChange={e => setPasswordField(e.target.value)}
-            />
+            <div>
+                <label htmlFor="create-password">Password</label>
+                <input
+                    id="create-password"
+                    type="password"
+                    placeholder="password"
+                    value={passwordField}
+                    onChange={(e) => setPasswordField(e.target.value)}
+                />
+            </div>
 
-            <select
-                value={role}
-                onChange={e => setRole(Number(e.target.value) as UserRole)}
-            >
-                <option value={UserRole.User}>User</option>
-                <option value={UserRole.Admin}>Admin</option>
-                <option value={UserRole.Accountant}>Accountant</option>
-            </select>
+            <div>
+                <label htmlFor="create-user-role">Role</label>
+                <select
+                    id="create-user-role"
+                    value={role}
+                    onChange={(e) => setRole(Number(e.target.value) as UserRole)}
+                >
+                    <option value={UserRole.User}>User</option>
+                    <option value={UserRole.Admin}>Admin</option>
+                    <option value={UserRole.Accountant}>Accountant</option>
+                </select>
+            </div>
 
             <button className="button button-primary" type="submit">
                 Save
