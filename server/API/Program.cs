@@ -58,6 +58,13 @@ if (!app.Environment.IsEnvironment("Testing"))
     var seeder = scope.ServiceProvider.GetRequiredService<MySeeder>();
     seeder.Seed();
 }
+else
+{
+    using var scope = app.Services.CreateScope();
+
+    var seeder = scope.ServiceProvider.GetRequiredService<MySeeder>();
+    seeder.SeedForTests();
+}
 
 app.MapControllers();
 

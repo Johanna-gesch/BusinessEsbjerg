@@ -13,6 +13,7 @@ public class EarningsBackgroundService(
     protected override async Task ExecuteAsync(
         CancellationToken stoppingToken)
     {
+        
         // Keep running until the application is shutting down
         while (!stoppingToken.IsCancellationRequested)
         {
