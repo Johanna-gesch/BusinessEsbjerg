@@ -4,6 +4,9 @@ import {HolidayRequestList} from "@/Components/RequestComponents/HolidayRequestL
 import {LogOutButton} from "@/Components/LogOutButtn.tsx";
 import { HolidayExpiryReminderAccountant } from "@/Components/RequestComponents/HolidayExpiryReminderAccountant.tsx";
 
+
+
+
 export function AccountantPage(){
     const navigate = useNavigate();
 
