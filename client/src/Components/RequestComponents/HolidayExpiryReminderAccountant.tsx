@@ -120,12 +120,12 @@ export function HolidayExpiryReminderAccountant() {
     }
 
     return (
-        <section className="holiday-expiry-reminder">
+        <section className={`holiday-expiry-reminder${isLoadingReminders || expiryReminders.length > 0 || successMessage ? " surface-card" : ""}`}>
             {isLoadingReminders ? (
-                <p>Loading holiday expiry reminders...</p>
+                <p className="empty-state">Loading holiday expiry reminders...</p>
             ) : expiryReminders.length > 0 ? (
                 <>
-                    <h2>Upcoming holiday expiry</h2>
+                    <h2 className="expiry-heading">Upcoming holiday expiry</h2>
 
                     <p>
                         The following employees still have unused holiday
@@ -138,16 +138,18 @@ export function HolidayExpiryReminderAccountant() {
                                 className="holiday-expiry-item"
                                 key={`${reminder.userId}-${reminder.expiryDate}`}
                             >
-                                <div>
+                                <div className="holiday-expiry-copy">
                                     <b>{reminder.userName}</b>
                                     {" – "}
                                     {reminder.remainingDays} days
                                     {" ("}
                                     {reminder.remainingHours} hours)
                                     {" – Expires: "}
-                                    {new Date(
-                                        reminder.expiryDate + "T00:00:00"
-                                    ).toLocaleDateString("da-DK")}
+                                    <span className="expiry-date">
+                                        {new Date(
+                                            reminder.expiryDate + "T00:00:00"
+                                        ).toLocaleDateString("da-DK")}
+                                    </span>
                                 </div>
 
                                 <button

@@ -1,4 +1,5 @@
 using System.Text;
+using Infra.Entities.HolidayTracking.Requests;
 using Infra.Repositories;
 using Infra.Repositories.HolidayRepos;
 using Infra.Repositories.Interfaces;
@@ -50,6 +51,9 @@ public static class AuthenticationExtensions
 
         services.AddScoped<RequestService>();
         services.AddScoped<IRequestRepo, RequestRepo>();
+        
+        services.AddScoped<TransferService>();
+        services.AddScoped<ITransferRequestRepo, TransferRequestRepo>();
 
         services.AddScoped<HolidayBalanceService>();
 

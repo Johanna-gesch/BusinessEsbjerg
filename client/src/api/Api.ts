@@ -237,6 +237,36 @@ export interface HolidayTransactionOverviewDto {
   amountHours: number;
 }
 
+export interface TransferOptionDto {
+  /** @format int32 */
+  maxDays: number;
+  /** @format date */
+  expiryDate?: string | null;
+  /** @format decimal */
+  hoursPerDay: number;
+}
+
+export interface CreateTransferRequestDto {
+  /** @format int32 */
+  days: number;
+}
+
+export interface TransferRequestDto {
+  /** @format guid */
+  id: string;
+  userName: string;
+  /** @format int32 */
+  days: number;
+  /** @format decimal */
+  hours: number;
+  /** @format date */
+  fromExpiryDate: string;
+  status: HolidayRequestStatus;
+  /** @format date-time */
+  createdAt: string;
+  rejectionReason?: string | null;
+}
+
 export interface CreateUserDto {
   username: string;
   password: string;
@@ -369,6 +399,13 @@ export interface SharedCalendarGetSharedCalendarParams {
 export interface TransactionGetTransactionHistoryParams {
   /** @format guid */
   accountId?: string;
+}
+
+export interface TransferUpdateTransferRequestStatusParams {
+  /** @format guid */
+  requestId?: string;
+  status?: HolidayRequestStatus;
+  rejectionReason?: string | null;
 }
 
 export interface UserGetUserByIdParams {
@@ -1041,6 +1078,103 @@ export class Api<
         method: "GET",
         secure: true,
         format: "json",
+        ...params,
+      }),
+  };
+  getTransferOption = {
+    /**
+     * No description
+     *
+     * @tags Transfer
+     * @name TransferGetTransferOption
+     * @request GET:/GetTransferOption
+     * @secure
+     */
+    transferGetTransferOption: (params: RequestParams = {}) =>
+      this.request<TransferOptionDto, any>({
+        path: `/GetTransferOption`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+  };
+  createTransferRequest = {
+    /**
+     * No description
+     *
+     * @tags Transfer
+     * @name TransferCreateTransferRequest
+     * @request POST:/CreateTransferRequest
+     * @secure
+     */
+    transferCreateTransferRequest: (
+      data: CreateTransferRequestDto,
+      params: RequestParams = {},
+    ) =>
+      this.request<Blob, any>({
+        path: `/CreateTransferRequest`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        ...params,
+      }),
+  };
+  getTransferRequestsForUser = {
+    /**
+     * No description
+     *
+     * @tags Transfer
+     * @name TransferGetTransferRequestsForUser
+     * @request GET:/GetTransferRequestsForUser
+     * @secure
+     */
+    transferGetTransferRequestsForUser: (params: RequestParams = {}) =>
+      this.request<TransferRequestDto[], any>({
+        path: `/GetTransferRequestsForUser`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+  };
+  getAllTransferRequests = {
+    /**
+     * No description
+     *
+     * @tags Transfer
+     * @name TransferGetAllTransferRequests
+     * @request GET:/GetAllTransferRequests
+     * @secure
+     */
+    transferGetAllTransferRequests: (params: RequestParams = {}) =>
+      this.request<TransferRequestDto[], any>({
+        path: `/GetAllTransferRequests`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+  };
+  updateTransferRequestStatus = {
+    /**
+     * No description
+     *
+     * @tags Transfer
+     * @name TransferUpdateTransferRequestStatus
+     * @request PUT:/UpdateTransferRequestStatus
+     * @secure
+     */
+    transferUpdateTransferRequestStatus: (
+      query: TransferUpdateTransferRequestStatusParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<Blob, any>({
+        path: `/UpdateTransferRequestStatus`,
+        method: "PUT",
+        query: query,
+        secure: true,
         ...params,
       }),
   };
