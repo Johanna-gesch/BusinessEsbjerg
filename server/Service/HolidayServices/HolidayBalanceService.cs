@@ -1,4 +1,5 @@
-﻿using Infra;
+﻿
+using Infra;
 using Infra.Entities;
 using Infra.Entities.HolidayTracking.Accounts;
 using Infra.Entities.HolidayTracking.Earnings;
@@ -10,9 +11,10 @@ using Service.HolidayServices.Earnings;
 
 namespace Service.HolidayServices;
 
-/**
- * This class is responsible for calculating an employee's available holiday hours.
- */
+/// <summary>
+/// Handles the calculation of employee holiday balances,
+/// allocation of holiday hours, and holiday expiry information.
+/// </summary>
 public class HolidayBalanceService(
     IEarningRepo earningRepo,
     ITransactionRepo transactionRepo,
@@ -22,14 +24,16 @@ public class HolidayBalanceService(
     IUserRepo userRepo,
     IRequestRepo requestRepo)
 {
-    /*
-     * This retrieves the account, its earnings and its transactions.
-     * It then calculates the remaining hours for each eligible earning.
-     * It uses the account's holiday earnings,
-     * transactions linked to those earnings,
-     * earning dates and expiry dates,
-     * and the availability rule for week 6.
-     */
+    // ============================================================
+    // 1. CURRENT HOLIDAY BALANCE
+    // ============================================================
+
+    /// <summary>
+    /// Retrieves the available balance for one holiday account.
+    /// The balance includes used transactions and all reservations,
+    /// including reservations for holidays that start in the future.
+    /// This prevents employees from reserving the same hours twice.
+    /// </summary>
     public async Task<decimal> GetAvailableBalance(
         Guid accountId,
         DateOnly date)
@@ -40,48 +44,17 @@ public class HolidayBalanceService(
         var account = await accountRepo.GetByIdAsync(accountId)
                       ?? throw new NotFoundException("Holiday account not found.");
 
-        return await CalculateBalance(account, date, includeUsedTransactions: true, includeFutureReservations: true);
+        return await CalculateBalance(
+            account,
+            date,
+            includeUsedTransactions: true,
+            includeFutureReservations: true);
     }
 
-    private async Task<decimal> CalculateBalance(
-        HolidayAccount account,
-        DateOnly date,
-        bool includeUsedTransactions,
-        bool includeFutureReservations,
-        bool excludeRequestTransactions = false)
-    {
-        var earnings = await earningRepo.GetEarningsByUserAndAccount(account.UserId, account.Id);
-
-        var transactions = await transactionRepo.GetByAccount(account.Id);
-
-        decimal balance = 0;
-
-        foreach (var earning in earnings)
-        {
-            // The earning must have been earned by the requested date
-            // and must not have expired.
-            if (earning.EarnedDate > date || earning.ExpiryDate < date)
-                continue;
-
-            // Week 6 earnings become available on May 1 in the year
-            // after they were earned.
-            if (account.Type == HolidayType.Week6 && date < new DateOnly(earning.EarnedDate.Year + 1, 5, 1))
-            {
-                continue;
-            }
-
-            balance += CalculateRemainingHours(earning, transactions, date, includeUsedTransactions,
-                includeFutureReservations, excludeRequestTransactions);
-        }
-
-        return decimal.Round(balance, 2);
-    }
-
-    /*
-     * This retrieves both accounts belong to an employee and calculates
-     * their balances separately.
-     * It returns the result as a DTO.
-     */
+    /// <summary>
+    /// Retrieves the available balances for both of an employee's
+    /// holiday accounts and returns them separately in a DTO.
+    /// </summary>
     public async Task<UserHolidayBalanceDto> GetUserBalance(
         string userId,
         DateOnly date)
@@ -92,8 +65,12 @@ public class HolidayBalanceService(
 
         foreach (var account in accounts)
         {
-            var balance = await GetAvailableBalance(account.Id, date);
-
+            var balance = await CalculateBalance(
+                account,
+                date,
+                includeUsedTransactions: true,
+                includeFutureReservations: true);
+            
             switch (account.Type)
             {
                 case HolidayType.Week1_5:
@@ -109,38 +86,191 @@ public class HolidayBalanceService(
         return result;
     }
 
-    /*
-     * This method calculates the remaining hours by adding the transactions
-     * to the earnings. If you have a transaction that used 10 hours, that will be
-     * subtracted from the earnings.
-     */
-    private decimal CalculateRemainingHours(
-        HolidayEarning earning,
-        List<HolidayTransaction> transactions,
-        DateOnly date,
-        bool includeUsedTransactions,
-        bool includeFutureReservations,
+
+    // ============================================================
+    // 2. PROJECTED HOLIDAY BALANCE
+    // ============================================================
+
+    private async Task<decimal> CalculateProjectedBalance(
+        HolidayAccount account,
+        DateOnly checkpoint,
         bool excludeRequestTransactions = false)
     {
-        var relatedTransactions = transactions.Where(t =>
-            t.HolidayEarningId == earning.Id &&
-            t.TransactionType != HolidayTransactionType.Earned &&
-            (!excludeRequestTransactions || t.HolidayRequestId == null) &&
-            (t.TransactionType == HolidayTransactionType.Reserved
-                ? includeFutureReservations || t.TransactionDate <= date
-                : t.TransactionDate <= date) &&
-            (includeUsedTransactions ||
-             t.TransactionType != HolidayTransactionType.Used));
+        // Calculate the balance using earnings and transactions
+        // that are relevant on the requested checkpoint date.
+        var actualBalance = await CalculateBalance(
+            account,
+            checkpoint,
+            includeUsedTransactions: true,
+            includeFutureReservations: false,
+            excludeRequestTransactions: excludeRequestTransactions);
 
-        var transactionHours = relatedTransactions.Sum(t => t.AmountHours);
+        // Add earnings that have not yet been recorded in the database
+        // but are expected to be earned by the checkpoint date.
+        var projectedEarnings = await earningService.CalculateProjectedEarnings(
+            account.UserId,
+            account.Id,
+            checkpoint);
 
-        return earning.EarnedHours + transactionHours;
+        return decimal.Round(actualBalance + projectedEarnings, 2);
+    }
+    
+    /// <summary>
+    /// Calculates the projected balance of one account on a future date.
+    /// It combines the balance from existing earnings and transactions
+    /// with earnings that are expected to be recorded by that date.
+    ///
+    /// Unlike GetAvailableBalance, future reservations are only deducted
+    /// when their transaction date is on or before the checkpoint.
+    /// </summary>
+    public async Task<decimal> GetProjectedBalance(
+        Guid accountId,
+        DateOnly checkpoint,
+        bool excludeRequestTransactions = false)
+    {
+        if (accountId == Guid.Empty)
+            throw new ValidationException("Account id is required.");
+
+        var account = await accountRepo.GetByIdAsync(accountId)
+                      ?? throw new NotFoundException("Holiday account not found.");
+
+        return await CalculateProjectedBalance(
+            account, 
+            checkpoint, 
+            excludeRequestTransactions);
     }
 
-    /*
-     * This method determines which individual earnings should cover an approved holiday request.
-     * The hours that expire first are used first.
-     */
+    /// <summary>
+    /// Calculates the combined projected balance of both holiday accounts
+    /// belonging to an employee.
+    /// </summary>
+    public async Task<decimal> GetUserProjectedBalance(
+        string userId,
+        DateOnly checkpoint,
+        bool excludeRequestTransactions)
+    {
+        var accounts = await accountRepo.GetUserAccountsAsync(userId);
+
+        decimal totalBalance = 0;
+
+        foreach (var account in accounts)
+        {
+            totalBalance += await CalculateProjectedBalance(
+                account,
+                checkpoint,
+                excludeRequestTransactions
+            );
+        }
+
+        return decimal.Round(totalBalance, 2);
+    }
+
+    /// <summary>
+    /// Retrieves the projected balance together with the employee's
+    /// upcoming approved holiday reservations.
+    /// The reservations are displayed separately from the projected balance.
+    /// </summary>
+    public async Task<ProjectedBalanceDto> GetProjectedBalanceOverview(
+        string userId,
+        DateOnly checkpoint)
+    {
+        var balance = await GetUserProjectedBalance(
+            userId,
+            checkpoint,
+            excludeRequestTransactions: false);
+
+        var reservations = await GetUpcomingReservations(userId, checkpoint);
+
+        return new ProjectedBalanceDto
+        {
+            BalanceHours = balance,
+            UpcomingReservations = reservations
+        };
+    }
+
+    /// <summary>
+    /// Retrieves approved holiday requests that start after the checkpoint.
+    /// Their reserved hours are returned separately so the employee
+    /// can see which future holidays have already been approved.
+    /// </summary>
+    public async Task<List<UpcomingReservationDto>> GetUpcomingReservations(
+        string userId,
+        DateOnly checkpoint)
+    {
+        var requests = await requestRepo.GetByUserId(userId);
+
+        var approvedRequests = requests
+            .Where(r =>
+                r.Status == HolidayRequestStatus.Approved &&
+                r.StartDate > checkpoint)
+            .ToList();
+
+        if (approvedRequests.Count == 0)
+            return new List<UpcomingReservationDto>();
+
+        // Retrieve transactions for all upcoming approved requests at once.
+        var requestIds = approvedRequests
+            .Select(r => r.Id)
+            .ToList();
+
+        var transactions = await transactionRepo.GetByRequestIds(requestIds);
+
+        // Group transactions by request so they can be matched efficiently.
+        var transactionsByRequest = transactions
+            .Where(t => t.HolidayRequestId.HasValue)
+            .GroupBy(t => t.HolidayRequestId!.Value)
+            .ToDictionary(
+                group => group.Key,
+                group => group.ToList());
+
+        var upcomingReservations = new List<UpcomingReservationDto>();
+
+        foreach (var request in approvedRequests)
+        {
+            if (!transactionsByRequest.TryGetValue(
+                    request.Id,
+                    out var requestTransactions))
+            {
+                continue;
+            }
+
+            // Reserved transactions have negative amounts.
+            // Convert the sum into a positive number for display.
+            var reservedHours = requestTransactions
+                .Where(t =>
+                    t.TransactionType == HolidayTransactionType.Reserved &&
+                    t.AmountHours < 0)
+                .Sum(t => -t.AmountHours);
+
+            if (reservedHours <= 0)
+                continue;
+
+            upcomingReservations.Add(new UpcomingReservationDto
+            {
+                RequestId = request.Id,
+                StartDate = request.StartDate,
+                EndDate = request.EndDate,
+                ReservedHours = reservedHours
+            });
+        }
+
+        return upcomingReservations
+            .OrderBy(r => r.StartDate)
+            .ToList();
+    }
+
+
+    // ============================================================
+    // 3. HOLIDAY HOUR ALLOCATION AND DEBT
+    // ============================================================
+
+    /// <summary>
+    /// Determines which individual earnings should cover a holiday request.
+    /// Earnings with the earliest expiry date are used first (FIFO).
+    ///
+    /// The method returns the transactions that represent the allocation.
+    /// It does not save them to the database itself.
+    /// </summary>
     public async Task<List<HolidayTransaction>> AllocateHours(
         string userId,
         decimal requiredHours,
@@ -156,16 +286,21 @@ public class HolidayBalanceService(
         // Retrieve both holiday accounts belonging to the employee.
         var accounts = await accountRepo.GetUserAccountsAsync(userId);
 
-        // This tuple stores the earning being used, the account it belongs to, and the remaining hours in the earning.
-        var availableEarnings = new List<(HolidayEarning Earning, Guid AccountId, decimal RemainingHours)>();
+        // Keep track of each eligible earning, its account,
+        // and the number of hours remaining in that earning.
+        var availableEarnings =
+            new List<(HolidayEarning Earning, Guid AccountId, decimal RemainingHours)>();
 
         foreach (var account in accounts)
         {
             var earnings = await earningRepo.GetEarningsByUserAndAccount(
-                userId, account.Id);
+                userId,
+                account.Id);
 
             var transactions = await transactionRepo.GetByAccount(account.Id);
 
+            // Only include earnings that have been earned, have not expired,
+            // and are available for use on the requested date.
             var accountEarnings = earnings
                 .Where(e =>
                     e.EarnedDate <= date &&
@@ -176,7 +311,11 @@ public class HolidayBalanceService(
                 {
                     Earning = e,
                     RemainingHours = CalculateRemainingHours(
-                        e, transactions, date, includeUsedTransactions: true, includeFutureReservations: true)
+                        e,
+                        transactions,
+                        date,
+                        includeUsedTransactions: true,
+                        includeFutureReservations: true)
                 })
                 .Where(x => x.RemainingHours > 0);
 
@@ -185,7 +324,7 @@ public class HolidayBalanceService(
                     (x.Earning, account.Id, x.RemainingHours)));
         }
 
-        // FIFO: consume earnings that expire first.
+        // FIFO: use the earnings that expire first.
         var orderedEarnings = availableEarnings
             .OrderBy(x => x.Earning.ExpiryDate)
             .ThenBy(x => x.Earning.EarnedDate)
@@ -206,6 +345,8 @@ public class HolidayBalanceService(
             if (hoursToAllocate <= 0)
                 break;
 
+            // Take either all remaining hours from this earning
+            // or only the hours still needed for the request.
             var hoursFromEarning = Math.Min(
                 item.RemainingHours,
                 hoursToAllocate);
@@ -217,7 +358,7 @@ public class HolidayBalanceService(
                 HolidayEarningId = item.Earning.Id,
                 AmountHours = -hoursFromEarning,
                 TransactionDate = date,
-                TransactionType = HolidayTransactionType.Used,
+                TransactionType = HolidayTransactionType.Reserved,
                 Description = "Holiday request"
             });
 
@@ -227,9 +368,10 @@ public class HolidayBalanceService(
         return allocations;
     }
 
-    /*
-     * This uses WorkScheduleService to see if a debt is below or equal to one week's worth of work.
-     */
+    /// <summary>
+    /// Checks whether an employee's debt is within the allowed limit.
+    /// The maximum allowed debt is one scheduled working week.
+    /// </summary>
     public async Task<bool> IsDebtAllowed(
         string userId,
         decimal debtHours,
@@ -240,77 +382,28 @@ public class HolidayBalanceService(
                 "Debt hours cannot be negative.");
 
         var weeklyHours = await workScheduleService.GetWeeklyHours(
-            userId, date);
+            userId,
+            date);
 
         return debtHours <= weeklyHours;
     }
 
-    public async Task<decimal> GetProjectedBalance(
-        Guid accountId,
-        DateOnly checkpoint,
-        bool excludeRequestTransactions = false)
-    {
-        if (accountId == Guid.Empty)
-            throw new ValidationException("Account id is required.");
 
-        var account = await accountRepo.GetByIdAsync(accountId)
-                      ?? throw new NotFoundException("Holiday account not found.");
+    // ============================================================
+    // 4. EXPIRING HOLIDAYS
+    // ============================================================
 
-        // Calculate actual balance, including future reservations, whose
-        // transaction date is on or before the checkpoint.
-        var actualBalance = await CalculateBalance(
-            account,
-            checkpoint,
-            includeUsedTransactions: true,
-            includeFutureReservations: false,
-            excludeRequestTransactions: excludeRequestTransactions
-        );
-
-        // Add earnings that have not yet been recorded.
-        var projectedEarnings = await earningService.CalculateProjectedEarnings(
-            account.UserId,
-            accountId,
-            checkpoint
-        );
-
-        return decimal.Round(actualBalance + projectedEarnings, 2);
-    }
-
-    public async Task<decimal> GetUserProjectedBalance(
+    /// <summary>
+    /// Retrieves an employee's remaining holiday hours that are
+    /// approaching their expiry date.
+    ///
+    /// Only earnings within the next three months are considered.
+    /// The employee must also still be within the two-month
+    /// selection period before expiry.
+    /// </summary>
+    public async Task<List<ExpiringHolidayDto>> GetExpiringHolidays(
         string userId,
-        DateOnly checkpoint,
-        bool excludeRequestTransactions)
-    {
-        var accounts = await accountRepo.GetUserAccountsAsync(userId);
-
-        decimal totalBalance = 0;
-
-        foreach (var account in accounts)
-        {
-            totalBalance += await GetProjectedBalance(
-                account.Id,
-                checkpoint,
-                excludeRequestTransactions
-            );
-        }
-
-        return decimal.Round(totalBalance, 2);
-    }
-    
-    // Transferred hours have no earned days, so use the employee's own work week
-    private async Task<decimal> ConvertToDays(HolidayEarning earning, decimal hours, DateOnly date)
-    {
-        if (earning.EarnedHours > 0)
-            return hours * earning.EarnedDays / earning.EarnedHours;
-
-        var s = await workScheduleService.GetEffective(earning.UserId, date);
-        var week = new[] { s.Monday, s.Tuesday, s.Wednesday, s.Thursday, s.Friday };
-
-        return hours / (week.Sum() / week.Count(h => h > 0));
-    }
-    
-
-    public async Task<List<ExpiringHolidayDto>> GetExpiringHolidays(string userId, DateOnly today)
+        DateOnly today)
     {
         var expiryLimit = today.AddMonths(3);
 
@@ -322,8 +415,7 @@ public class HolidayBalanceService(
         {
             var earnings = await earningRepo.GetEarningsByUserAndAccount(
                 userId,
-                account.Id
-            );
+                account.Id);
 
             var transactions = await transactionRepo.GetByAccount(account.Id);
 
@@ -339,7 +431,7 @@ public class HolidayBalanceService(
 
             foreach (var earning in expiringEarnings)
             {
-                // Week 6 earnings must be available before they can be used.
+                // Week 6 earnings must have reached their availability date.
                 if (account.Type == HolidayType.Week6 &&
                     today < new DateOnly(earning.EarnedDate.Year + 1, 5, 1))
                 {
@@ -354,11 +446,15 @@ public class HolidayBalanceService(
                     includeFutureReservations: true
                 );
 
+                // There is nothing to remind the employee about
+                // if all hours have already been used or reserved.
                 if (remainingHours <= 0)
                     continue;
 
                 // Convert the remaining hours proportionally into days.
-                var remainingDays = await ConvertToDays(earning, remainingHours, today);
+                var remainingDays = earning.EarnedHours > 0
+                    ? remainingHours * earning.EarnedDays / earning.EarnedHours
+                    : 0;
 
                 expiringHolidays.Add(new ExpiringHolidayDto(
                     earning.ExpiryDate,
@@ -369,6 +465,7 @@ public class HolidayBalanceService(
             }
         }
 
+        // Combine earnings that share the same expiry date.
         return expiringHolidays
             .GroupBy(e => e.ExpiryDate)
             .Select(group => new ExpiringHolidayDto(
@@ -381,17 +478,22 @@ public class HolidayBalanceService(
             .ToList();
     }
 
-    public async Task<List<ExpiringHolidayReminderForAccountantDto>> GetHolidayExpiryRemindersForAccountant(
-        DateOnly today)
+    /// <summary>
+    /// Retrieves upcoming holiday expiry reminders for the accountant.
+    /// Reminders are grouped by employee and expiry date.
+    /// </summary>
+    public async Task<List<ExpiringHolidayReminderForAccountantDto>>
+        GetHolidayExpiryRemindersForAccountant(DateOnly today)
     {
-        // Retrieve all active employees and their holiday accounts.
+        // Retrieve all employees and their holiday accounts.
         var users = await userRepo.GetAll();
         var accounts = await accountRepo.GetAllAsync();
 
         if (accounts.Count == 0)
             return new List<ExpiringHolidayReminderForAccountantDto>();
 
-        // Create lookups so we can find the account and employee for each earning.
+        // Create lookups so we can find the account and employee
+        // belonging to each earning.
         var usersById = users.ToDictionary(u => u.UserId);
         var accountsById = accounts.ToDictionary(a => a.Id);
 
@@ -399,9 +501,12 @@ public class HolidayBalanceService(
             .Select(a => a.Id)
             .ToList();
 
-        // Retrieve earnings that could potentially expire within the reminder period.
-        // The extra three days allow for differences caused by AddMonths()
-        // around the end of February. We apply the exact two-month rule below.
+        // Retrieve earnings that could potentially expire within
+        // the reminder period.
+        //
+        // The extra three days allow for differences caused by
+        // AddMonths() around the end of February. The exact two-month
+        // rule is checked later.
         var latestExpiryDate = today.AddMonths(2).AddDays(3);
 
         var earnings = await earningRepo.GetExpiringEarnings(
@@ -423,7 +528,8 @@ public class HolidayBalanceService(
             today
         );
 
-        // Group transactions once, instead of filtering the full list for every earning.
+        // Group transactions by earning so we do not need to
+        // search through the entire transaction list for every earning.
         var transactionsByEarning = transactions
             .Where(t => t.HolidayEarningId.HasValue)
             .GroupBy(t => t.HolidayEarningId!.Value)
@@ -459,14 +565,14 @@ public class HolidayBalanceService(
                 continue;
             }
 
-            // Week 6 earnings must be available before they can be used.
+            // Week 6 earnings must have reached their availability date.
             if (account.Type == HolidayType.Week6 &&
                 today < new DateOnly(earning.EarnedDate.Year + 1, 5, 1))
             {
                 continue;
             }
 
-            // Get the transactions belonging to this specific earning.
+            // Retrieve the transactions belonging to this earning.
             transactionsByEarning.TryGetValue(
                 earning.Id,
                 out var earningTransactions
@@ -482,12 +588,13 @@ public class HolidayBalanceService(
                 includeFutureReservations: true
             );
 
-            // Only show earnings that still have hours remaining.
             if (remainingHours <= 0)
                 continue;
 
             // Convert the remaining hours proportionally into days.
-            var remainingDays = await ConvertToDays(earning, remainingHours, today);
+            var remainingDays = earning.EarnedHours > 0
+                ? remainingHours * earning.EarnedDays / earning.EarnedHours
+                : 0;
 
             reminders.Add(new ExpiringHolidayReminderForAccountantDto(
                 user.UserId,
@@ -518,62 +625,93 @@ public class HolidayBalanceService(
             .ThenBy(r => r.UserName)
             .ToList();
     }
-    
-    
-    public async Task<List<UpcomingReservationDto>> GetUpcomingReservations(
-        string userId,
-        DateOnly checkpoint)
+
+
+    // ============================================================
+    // 5. PRIVATE BALANCE CALCULATIONS
+    // ============================================================
+
+    /// <summary>
+    /// Calculates the balance of one account by going through
+    /// its earnings and adding the remaining hours from each eligible earning.
+    ///
+    /// An earning is eligible when:
+    /// - It has been earned by the requested date.
+    /// - It has not expired.
+    /// - If it belongs to Week 6, it has reached its availability date.
+    /// </summary>
+    private async Task<decimal> CalculateBalance(
+        HolidayAccount account,
+        DateOnly date,
+        bool includeUsedTransactions,
+        bool includeFutureReservations,
+        bool excludeRequestTransactions = false)
     {
-        var requests = await requestRepo.GetByUserId(userId);
+        var earnings = await earningRepo.GetEarningsByUserAndAccount(
+            account.UserId,
+            account.Id);
 
-        var upcomingReservations = new List<UpcomingReservationDto>();
+        var transactions = await transactionRepo.GetByAccount(account.Id);
 
-        var approvedRequests = requests.Where(r =>
-            r.Status == HolidayRequestStatus.Approved &&
-            r.StartDate > checkpoint);
+        decimal balance = 0;
 
-        foreach (var request in approvedRequests)
+        foreach (var earning in earnings)
         {
-            var transactions = await transactionRepo.GetByRequestId(request.Id);
-
-            var reservedHours = transactions
-                .Where(t =>
-                    t.TransactionType == HolidayTransactionType.Reserved &&
-                    t.AmountHours < 0)
-                .Sum(t => -t.AmountHours);
-
-            if (reservedHours <= 0)
+            // The earning must have been earned by the requested date
+            // and must not have expired.
+            if (earning.EarnedDate > date || earning.ExpiryDate < date)
                 continue;
 
-            upcomingReservations.Add(new UpcomingReservationDto
+            // Week 6 earnings become available on May 1
+            // in the year after they were earned.
+            if (account.Type == HolidayType.Week6 &&
+                date < new DateOnly(earning.EarnedDate.Year + 1, 5, 1))
             {
-                RequestId = request.Id,
-                StartDate = request.StartDate,
-                EndDate = request.EndDate,
-                ReservedHours = reservedHours
-            });
+                continue;
+            }
+
+            balance += CalculateRemainingHours(
+                earning,
+                transactions,
+                date,
+                includeUsedTransactions,
+                includeFutureReservations,
+                excludeRequestTransactions);
         }
 
-        return upcomingReservations
-            .OrderBy(r => r.StartDate)
-            .ToList();
+        return decimal.Round(balance, 2);
     }
-    
-    public async Task<ProjectedBalanceDto> GetProjectedBalanceOverview(
-        string userId,
-        DateOnly checkpoint)
+
+    /// <summary>
+    /// Calculates the remaining hours in one earning.
+    ///
+    /// The earning's original hours are combined with its transactions.
+    /// Negative transactions deduct hours, while positive transactions
+    /// add hours back.
+    ///
+    /// The parameters determine which transaction types and dates
+    /// should be included in the calculation.
+    /// </summary>
+    private decimal CalculateRemainingHours(
+        HolidayEarning earning,
+        List<HolidayTransaction> transactions,
+        DateOnly date,
+        bool includeUsedTransactions,
+        bool includeFutureReservations,
+        bool excludeRequestTransactions = false)
     {
-        var balance = await GetUserProjectedBalance(
-            userId,
-            checkpoint,
-            excludeRequestTransactions: false);
+        var relatedTransactions = transactions.Where(t =>
+            t.HolidayEarningId == earning.Id &&
+            t.TransactionType != HolidayTransactionType.Earned &&
+            (!excludeRequestTransactions || t.HolidayRequestId == null) &&
+            (t.TransactionType == HolidayTransactionType.Reserved
+                ? includeFutureReservations || t.TransactionDate <= date
+                : t.TransactionDate <= date) &&
+            (includeUsedTransactions ||
+             t.TransactionType != HolidayTransactionType.Used));
 
-        var reservations = await GetUpcomingReservations(userId, checkpoint);
+        var transactionHours = relatedTransactions.Sum(t => t.AmountHours);
 
-        return new ProjectedBalanceDto
-        {
-            BalanceHours = balance,
-            UpcomingReservations = reservations
-        };
+        return earning.EarnedHours + transactionHours;
     }
 }

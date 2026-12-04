@@ -83,6 +83,18 @@ public class TransactionRepoStub : ITransactionRepo
                 t.HolidayRequestId == requestId &&
                 t.TransactionType == HolidayTransactionType.Reserved &&
                 t.AmountHours < 0)
+                
+        return Task.FromResult(transactions);
+    }
+    
+    
+    public Task<List<HolidayTransaction>> GetByRequestIds(
+        List<Guid> requestIds)
+    {
+        var transactions = Transactions
+            .Where(t =>
+                t.HolidayRequestId.HasValue &&
+                requestIds.Contains(t.HolidayRequestId.Value))
             .ToList();
 
         return Task.FromResult(transactions);
