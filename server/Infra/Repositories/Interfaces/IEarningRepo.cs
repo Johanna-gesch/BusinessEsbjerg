@@ -14,6 +14,8 @@ public interface IEarningRepo
         List<Guid> accountIds,
         DateOnly today,
         DateOnly latestExpiryDate);
+
+    Task Insert(HolidayEarning earning);
     
     Task<List<HolidayEarning>> GetExistingEarnings(
         List<Guid> accountIds,

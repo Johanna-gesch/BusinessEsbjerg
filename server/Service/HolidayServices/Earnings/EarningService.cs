@@ -281,7 +281,8 @@ public class EarningService(
 
         decimal projectedHours = 0;
 
-        while (monthStart <= checkpoint)
+        // This checks if the checkpoint is after or on the last day of the month 
+        while (monthStart.AddMonths(1).AddDays(-1) <= checkpoint)
         {
             // Do not project earnings that have already been recorded.
             if (!await earningRepo.EarningsExist(accountId, monthStart))

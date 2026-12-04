@@ -48,8 +48,8 @@ public class EarningRepo(MyDatabaseConnection dc) : IEarningRepo
         return await dc.HolidayEarnings
             .AnyAsync(e =>
                 e.HolidayAccountId == accountId &&
-                e.EarnedDate == earnedDate
-            );
+                e.EarnedDate == earnedDate &&
+                e.EarnedHours > 0);
     }
     
     public async Task<List<HolidayEarning>> GetExpiringEarnings(
@@ -64,6 +64,11 @@ public class EarningRepo(MyDatabaseConnection dc) : IEarningRepo
                 e.ExpiryDate >= today &&
                 e.ExpiryDate <= latestExpiryDate)
             .ToListAsync();
+    }
+    
+    public async Task Insert(HolidayEarning earning)
+    {
+        await dc.InsertAsync(earning);
     }
     
     public async Task<List<HolidayEarning>> GetExistingEarnings(

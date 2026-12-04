@@ -32,6 +32,8 @@ public class MySeeder(MyDatabaseConnection dc, IPasswordHasher hasher)
         dc.CreateTable<WorkScheduleHistory>(tableOptions: TableOptions.CreateIfNotExists);
 
         dc.CreateTable<CalendarDay>(tableOptions: TableOptions.CreateIfNotExists);
+        
+        dc.CreateTable<HolidayTransferRequest>(tableOptions: TableOptions.CreateIfNotExists);
     }
     public void Seed()
     {

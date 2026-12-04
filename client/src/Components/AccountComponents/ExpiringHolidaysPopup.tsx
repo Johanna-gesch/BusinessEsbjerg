@@ -66,7 +66,10 @@ export function ExpiringHolidaysPopup() {
                 {holidays.map((holiday, index) => (
                     <div className="expiring-holiday-item" key={index}>
                         <h3>
-                            Expiry date: {formatDate(holiday.expiryDate)}
+                            Expiry date:{" "}
+                            <span className="expiry-date">
+                                {formatDate(holiday.expiryDate)}
+                            </span>
                         </h3>
 
                         <p>
@@ -75,7 +78,8 @@ export function ExpiringHolidaysPopup() {
                         </p>
 
                         <p>
-                            Please choose your vacation before {formatDate(holiday.selectionDeadline)}.
+                            Please choose your vacation before{" "}
+                            {formatDate(holiday.selectionDeadline)}.
                             Otherwise your vacation will be chosen for you.
                         </p>
                     </div>
