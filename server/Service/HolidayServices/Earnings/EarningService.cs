@@ -343,11 +343,8 @@ public class EarningService(
         monthStart,
         lastCompletedMonth
     );
-
-    // Match the previous EarningsExist behaviour:
-    // only earnings with positive hours count as recorded.
+    
     var existingEarnedDates = existingRecords
-        .Where(e => e.EarnedHours > 0)
         .Select(e => e.EarnedDate)
         .ToHashSet();
 

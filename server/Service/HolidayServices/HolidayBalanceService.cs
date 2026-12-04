@@ -65,8 +65,12 @@ public class HolidayBalanceService(
 
         foreach (var account in accounts)
         {
-            var balance = await GetAvailableBalance(account.Id, date);
-
+            var balance = await CalculateBalance(
+                account,
+                date,
+                includeUsedTransactions: true,
+                includeFutureReservations: true);
+            
             switch (account.Type)
             {
                 case HolidayType.Week1_5:
@@ -87,6 +91,30 @@ public class HolidayBalanceService(
     // 2. PROJECTED HOLIDAY BALANCE
     // ============================================================
 
+    private async Task<decimal> CalculateProjectedBalance(
+        HolidayAccount account,
+        DateOnly checkpoint,
+        bool excludeRequestTransactions = false)
+    {
+        // Calculate the balance using earnings and transactions
+        // that are relevant on the requested checkpoint date.
+        var actualBalance = await CalculateBalance(
+            account,
+            checkpoint,
+            includeUsedTransactions: true,
+            includeFutureReservations: false,
+            excludeRequestTransactions: excludeRequestTransactions);
+
+        // Add earnings that have not yet been recorded in the database
+        // but are expected to be earned by the checkpoint date.
+        var projectedEarnings = await earningService.CalculateProjectedEarnings(
+            account.UserId,
+            account.Id,
+            checkpoint);
+
+        return decimal.Round(actualBalance + projectedEarnings, 2);
+    }
+    
     /// <summary>
     /// Calculates the projected balance of one account on a future date.
     /// It combines the balance from existing earnings and transactions
@@ -106,25 +134,10 @@ public class HolidayBalanceService(
         var account = await accountRepo.GetByIdAsync(accountId)
                       ?? throw new NotFoundException("Holiday account not found.");
 
-        // Calculate the balance using earnings and transactions
-        // that are relevant on the requested checkpoint date.
-        var actualBalance = await CalculateBalance(
-            account,
-            checkpoint,
-            includeUsedTransactions: true,
-            includeFutureReservations: false,
-            excludeRequestTransactions: excludeRequestTransactions
-        );
-
-        // Add earnings that have not yet been recorded in the database
-        // but are expected to be earned by the checkpoint date.
-        var projectedEarnings = await earningService.CalculateProjectedEarnings(
-            account.UserId,
-            accountId,
-            checkpoint
-        );
-
-        return decimal.Round(actualBalance + projectedEarnings, 2);
+        return await CalculateProjectedBalance(
+            account, 
+            checkpoint, 
+            excludeRequestTransactions);
     }
 
     /// <summary>
@@ -142,8 +155,8 @@ public class HolidayBalanceService(
 
         foreach (var account in accounts)
         {
-            totalBalance += await GetProjectedBalance(
-                account.Id,
+            totalBalance += await CalculateProjectedBalance(
+                account,
                 checkpoint,
                 excludeRequestTransactions
             );
@@ -186,19 +199,44 @@ public class HolidayBalanceService(
     {
         var requests = await requestRepo.GetByUserId(userId);
 
-        var upcomingReservations = new List<UpcomingReservationDto>();
+        var approvedRequests = requests
+            .Where(r =>
+                r.Status == HolidayRequestStatus.Approved &&
+                r.StartDate > checkpoint)
+            .ToList();
 
-        var approvedRequests = requests.Where(r =>
-            r.Status == HolidayRequestStatus.Approved &&
-            r.StartDate > checkpoint);
+        if (approvedRequests.Count == 0)
+            return new List<UpcomingReservationDto>();
+
+        // Retrieve transactions for all upcoming approved requests at once.
+        var requestIds = approvedRequests
+            .Select(r => r.Id)
+            .ToList();
+
+        var transactions = await transactionRepo.GetByRequestIds(requestIds);
+
+        // Group transactions by request so they can be matched efficiently.
+        var transactionsByRequest = transactions
+            .Where(t => t.HolidayRequestId.HasValue)
+            .GroupBy(t => t.HolidayRequestId!.Value)
+            .ToDictionary(
+                group => group.Key,
+                group => group.ToList());
+
+        var upcomingReservations = new List<UpcomingReservationDto>();
 
         foreach (var request in approvedRequests)
         {
-            var transactions = await transactionRepo.GetByRequestId(request.Id);
+            if (!transactionsByRequest.TryGetValue(
+                    request.Id,
+                    out var requestTransactions))
+            {
+                continue;
+            }
 
             // Reserved transactions have negative amounts.
             // Convert the sum into a positive number for display.
-            var reservedHours = transactions
+            var reservedHours = requestTransactions
                 .Where(t =>
                     t.TransactionType == HolidayTransactionType.Reserved &&
                     t.AmountHours < 0)
