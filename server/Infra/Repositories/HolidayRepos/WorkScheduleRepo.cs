@@ -32,6 +32,12 @@ public class WorkScheduleRepo(MyDatabaseConnection dc) : IWorkScheduleRepo
             .OrderByDescending(h => h.EffectiveFrom)
             .ToListAsync();
     }
+    
+    public async Task<List<WorkScheduleHistory>> GetAllHistoryAsync()
+    {
+        return await dc.GetTable<WorkScheduleHistory>()
+            .ToListAsync();
+    }
 
     /*
      * This method is for retrieving the schedule for a period of time.

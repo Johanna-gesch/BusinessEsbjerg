@@ -134,6 +134,9 @@ public class EarningService(
     {
         var users = await userRepo.GetAll();
 
+        var allAccounts = await accountRepo.GetAllAsync();
+        var allSchedules = await workScheduleRepo.GetAllHistoryAsync();
+
         var today = DateOnly.FromDateTime(DateTime.Today);
 
         // The current month is not completed yet.
@@ -150,17 +153,17 @@ public class EarningService(
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var schedules = await workScheduleRepo.GetHistoryForUser(
-                user.UserId
-            );
+            var schedules = allSchedules
+                .Where(s => s.UserId == user.UserId)
+                .ToList();
 
             if (schedules.Count == 0)
                 continue;
 
             // Retrieve accounts once per user.
-            var accounts = await accountRepo.GetUserAccountsAsync(
-                user.UserId
-            );
+            var accounts = allAccounts
+                .Where(a => a.UserId == user.UserId)
+                .ToList();
 
             // Start with the month of the user's first work schedule.
             var firstScheduleDate = schedules.Min(s => s.EffectiveFrom);
