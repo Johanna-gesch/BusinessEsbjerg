@@ -1,5 +1,7 @@
 ﻿using Infra.Entities;
+using Infra.Entities.HolidayTracking.Accounts;
 using Infra.Entities.HolidayTracking.Earnings;
+using Infra.Entities.HolidayTracking.WorkSchedule;
 using Infra.Repositories.Interfaces;
 using Service.DTOs.HolidayDTOs;
 using ValidationException = Infra.ValidationException;
@@ -17,7 +19,8 @@ public class EarningService(
     IWorkScheduleRepo workScheduleRepo
 )
 {
-    public async Task ProcessMonthlyEarningsForUser(
+    
+    public async Task SaveMissingMonthlyEarnings(
         string userId,
         DateOnly monthStart,
         DateOnly monthEnd)
@@ -30,14 +33,44 @@ public class EarningService(
         }
 
         var accounts = await accountRepo.GetUserAccountsAsync(userId);
+        var schedules = await workScheduleRepo.GetHistoryForUser(userId);
 
-        var week1_5 = accounts.SingleOrDefault(a => a.Type == HolidayType.Week1_5
+        var accountIds = accounts.Select(a => a.Id).ToList();
+
+        var existingRecords = await earningRepo.GetExistingEarnings(
+            accountIds,
+            monthStart,
+            monthEnd);
+
+        var existingEarnings = existingRecords
+            .Select(e => (e.HolidayAccountId, e.EarnedDate))
+            .ToHashSet();
+
+        await SaveMissingMonthlyEarnings(
+            userId,
+            monthStart,
+            monthEnd,
+            accounts,
+            schedules,
+            existingEarnings);
+    }
+
+    // Processes earnings using already retrieved accounts and schedules.
+    private async Task SaveMissingMonthlyEarnings(
+        string userId,
+        DateOnly monthStart,
+        DateOnly monthEnd,
+        ICollection<HolidayAccount> accounts,
+        List<WorkScheduleHistory> schedules,
+        HashSet<(Guid AccountId, DateOnly EarnedDate)> existingEarnings)
+    {
+        var week1_5 = accounts.SingleOrDefault(
+            a => a.Type == HolidayType.Week1_5
         ) ?? throw new ValidationException("Week1_5 account not found");
 
-        var week6 = accounts.SingleOrDefault(a => a.Type == HolidayType.Week6
+        var week6 = accounts.SingleOrDefault(
+            a => a.Type == HolidayType.Week6
         ) ?? throw new ValidationException("Week6 account not found");
-
-        var schedules = await workScheduleRepo.GetHistoryForUser(userId);
 
         if (schedules.Count == 0)
         {
@@ -55,7 +88,7 @@ public class EarningService(
         var earningsToSave = new List<HolidayEarning>();
 
         // Week 1-5
-        if (!await earningRepo.EarningsExist(week1_5.Id, monthStart))
+        if (!existingEarnings.Contains((week1_5.Id, monthStart)))
         {
             earningsToSave.Add(new HolidayEarning
             {
@@ -70,7 +103,7 @@ public class EarningService(
         }
 
         // Week 6
-        if (!await earningRepo.EarningsExist(week6.Id, monthStart))
+        if (!existingEarnings.Contains((week6.Id, monthStart)))
         {
             earningsToSave.Add(new HolidayEarning
             {
@@ -88,13 +121,14 @@ public class EarningService(
         if (earningsToSave.Count > 0)
         {
             await earningRepo.SaveEarningsTransaction(earningsToSave);
+
+            foreach (var earning in earningsToSave)
+            {
+                existingEarnings.Add((earning.HolidayAccountId, earning.EarnedDate));
+            }
         }
     }
 
-    /**
-     * Finds all users, finds the first workschedule for the user
-     * and starts controlling if there are already saved earnings from that month.
-     */
     public async Task ProcessMonthlyEarnings(
         CancellationToken cancellationToken = default)
     {
@@ -120,6 +154,11 @@ public class EarningService(
             if (schedules.Count == 0)
                 continue;
 
+            // Retrieve accounts once per user.
+            var accounts = await accountRepo.GetUserAccountsAsync(
+                user.UserId
+            );
+
             // Start with the month of the user's first work schedule.
             var firstScheduleDate = schedules.Min(s => s.EffectiveFrom);
 
@@ -128,6 +167,17 @@ public class EarningService(
                 firstScheduleDate.Month,
                 1
             );
+            
+            var accountIds = accounts.Select(a => a.Id).ToList();
+
+            var existingRecords = await earningRepo.GetExistingEarnings(
+                accountIds,
+                monthStart,
+                lastCompletedMonth);
+
+            var existingEarnings = existingRecords
+                .Select(e => (e.HolidayAccountId, e.EarnedDate))
+                .ToHashSet();
 
             while (monthStart <= lastCompletedMonth)
             {
@@ -135,16 +185,19 @@ public class EarningService(
 
                 var monthEnd = monthStart.AddMonths(1).AddDays(-1);
 
-                await ProcessMonthlyEarningsForUser(
+                await SaveMissingMonthlyEarnings(
                     user.UserId,
                     monthStart,
-                    monthEnd
-                );
+                    monthEnd,
+                    accounts,
+                    schedules,
+                    existingEarnings);
 
                 monthStart = monthStart.AddMonths(1);
             }
         }
     }
+
 
     public async Task<UserEarningsDto> GetEarningsByUser(string userId)
     {
@@ -173,11 +226,6 @@ public class EarningService(
             }
             else if (account.Type == HolidayType.Week6)
             {
-                var availableFrom = new DateOnly(
-                    account.Type == HolidayType.Week6 ? today.Year - 1 : today.Year,
-                    5,
-                    1
-                );
 
                 // Week6-optjening er først tilgængelig
                 // fra 1. maj året efter optjeningsåret.

@@ -48,4 +48,19 @@ public class TransactionRepo(MyDatabaseConnection dc) : ITransactionRepo
                  t.TransactionType == HolidayTransactionType.Reserved))
             .ToListAsync();
     }
+    
+    public async Task<int> UpdateReservedTransactionsForRequests(
+        List<Guid> requestIds,
+        DateOnly transactionDate)
+    {
+        return await dc.HolidayTransactions
+            .Where(t =>
+                t.HolidayRequestId != null &&
+                requestIds.Contains(t.HolidayRequestId.Value) &&
+                t.TransactionType == HolidayTransactionType.Reserved &&
+                t.AmountHours < 0)
+            .Set(t => t.TransactionType, HolidayTransactionType.Used)
+            .Set(t => t.TransactionDate, transactionDate)
+            .UpdateAsync();
+    }
 }
