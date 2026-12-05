@@ -10,6 +10,7 @@ public class HolidayRequest
 {
     [PrimaryKey] public Guid Id { get; set; }
     [Column] public string UserId { get; set; } = "";
+    [Column] public Guid? HolidayAccountId { get; set; }
     
     [Column] public DateTime CreatedAt { get; set; }
     [Column] public string? CancellationReason { get; set; }
