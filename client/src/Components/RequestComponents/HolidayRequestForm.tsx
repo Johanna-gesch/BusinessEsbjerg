@@ -1,21 +1,59 @@
-
-import { useState } from "react";
+import {useEffect, useState} from "react";
 import apiClient from "@/services/ApiClient.ts";
+import {HolidayType} from "@/api/Api.ts";
 
 const MyApi = apiClient.api;
+
+interface HolidayAccountOption {
+    id: string;
+    type: HolidayType;
+}
 
 export function HolidayRequestForm() {
     const [startDate, setStartDate] = useState("");
     const [endDate, setEndDate] = useState("");
+
+    const [holidayAccountId, setHolidayAccountId] = useState("");
+    const [accounts, setAccounts] = useState<HolidayAccountOption[]>([]);
+
+    const [loadingAccounts, setLoadingAccounts] = useState(true);
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState("");
     const [error, setError] = useState("");
+
+    useEffect(() => {
+        async function fetchAccounts() {
+            try {
+                const result = await MyApi.getAccountsForUser.accountGetAccountsForUser();
+
+                setAccounts(result);
+
+                const firstAccount = result[0];
+
+                if (firstAccount) {
+                    setHolidayAccountId(firstAccount.id);
+                }
+            } catch (e) {
+                console.error("Could not fetch holiday accounts:", e);
+                setError("Could not load your holiday accounts.");
+            } finally {
+                setLoadingAccounts(false);
+            }
+        }
+
+        void fetchAccounts();
+    }, []);
 
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
 
         setMessage("");
         setError("");
+
+        if (!holidayAccountId) {
+            setError("Please select a holiday account.");
+            return;
+        }
 
         if (!startDate || !endDate) {
             setError("Please select both dates.");
@@ -31,6 +69,7 @@ export function HolidayRequestForm() {
 
         try {
             await MyApi.createRequest.requestCreateRequest({
+                holidayAccountId,
                 startDate,
                 endDate,
             });
@@ -62,6 +101,17 @@ export function HolidayRequestForm() {
         }
     }
 
+    function getAccountLabel(type: HolidayType){
+        switch (type) {
+            case HolidayType.Week15:
+                return "First five holiday weeks";
+            case HolidayType.Week6:
+                return "Sixth holiday week";
+            default:
+                return "Holiday account";
+        }
+    }
+
     return (
         <section className="surface-card request-panel holiday-request-form-card">
             <div className="section-heading">
@@ -69,6 +119,27 @@ export function HolidayRequestForm() {
             </div>
 
             <form className="holiday-request-form" onSubmit={handleSubmit}>
+                <div>
+                    <label htmlFor="holidayAccount">Holiday account</label>
+
+                    <select
+                        id="holidayAccount"
+                        value={holidayAccountId}
+                        onChange={e => setHolidayAccountId(e.target.value)}
+                        disabled={loadingAccounts || accounts.length === 0}
+                        required
+                    >
+                        <option value="" disabled>
+                            Select a holiday account
+                        </option>
+
+                        {accounts.map(account => (
+                            <option key={account.id} value={account.id}>
+                                {getAccountLabel(account.type)}
+                            </option>
+                        ))}
+                    </select>
+                </div>
                 <div>
                     <label htmlFor="startDate">Start date</label>
                     <input

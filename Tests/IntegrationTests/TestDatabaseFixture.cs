@@ -11,6 +11,11 @@ public class TestDatabaseFixture : IAsyncLifetime
 
     public Task InitializeAsync()
     {
+        Console.WriteLine($"JwtSecret exists: {!string.IsNullOrWhiteSpace(
+            Environment.GetEnvironmentVariable("JwtSecret"))}");
+
+        Console.WriteLine($"TEST_DB exists: {!string.IsNullOrWhiteSpace(
+            Environment.GetEnvironmentVariable("TEST_DB"))}");
         // Start testapplikationen.
         _factory = new CustomWebApplicationFactory();
         _client = _factory.CreateClient();

@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import type { ExpiringHolidayReminderForAccountantDto } from "@/api/Api.ts";
+import {
+    HolidayType,
+    type HolidayAccount,
+    type ExpiringHolidayReminderForAccountantDto,
+} from "@/api/Api.ts";
 import apiClient from "@/services/ApiClient.ts";
+
+const MyApi = apiClient.api;
 
 export function HolidayExpiryReminderAccountant() {
     const [expiryReminders, setExpiryReminders] =
@@ -9,6 +15,10 @@ export function HolidayExpiryReminderAccountant() {
     const [isLoadingReminders, setIsLoadingReminders] = useState(false);
     const [selectedReminder, setSelectedReminder] =
         useState<ExpiringHolidayReminderForAccountantDto | null>(null);
+
+    const [accounts, setAccounts] = useState<HolidayAccount[]>([]);
+    const [holidayAccountId, setHolidayAccountId] = useState("");
+    const [isLoadingAccounts, setIsLoadingAccounts] = useState(false);
 
     const [startDate, setStartDate] = useState("");
     const [endDate, setEndDate] = useState("");
@@ -60,6 +70,32 @@ export function HolidayExpiryReminderAccountant() {
         }
     }, [fetchExpiryReminders]);
 
+    // Fetch the selected employee's holiday accounts.
+    async function fetchEmployeeAccounts(userId: string) {
+        setIsLoadingAccounts(true);
+        setAccounts([]);
+        setHolidayAccountId("");
+
+        try {
+            const result =
+                await MyApi.getAccountsForUser
+                    .accountGetAccountsForUser({ userId });
+
+            setAccounts(result);
+
+            const firstAccount = result[0];
+
+            if (firstAccount) {
+                setHolidayAccountId(firstAccount.id);
+            }
+        } catch (error) {
+            console.error("Could not fetch employee accounts:", error);
+            setErrorMessage("Could not load the employee's holiday accounts.");
+        } finally {
+            setIsLoadingAccounts(false);
+        }
+    }
+
     // Open the popup for the selected employee.
     function openSchedulePopup(
         reminder: ExpiringHolidayReminderForAccountantDto
@@ -69,18 +105,38 @@ export function HolidayExpiryReminderAccountant() {
         setEndDate("");
         setErrorMessage("");
         setSuccessMessage("");
+
+        void fetchEmployeeAccounts(reminder.userId);
     }
 
     function closeSchedulePopup() {
         if (isSaving) return;
 
         setSelectedReminder(null);
+        setAccounts([]);
+        setHolidayAccountId("");
         setErrorMessage("");
+    }
+
+    function getAccountLabel(type: HolidayType) {
+        switch (type) {
+            case HolidayType.Week15:
+                return "First five holiday weeks";
+            case HolidayType.Week6:
+                return "Sixth holiday week";
+            default:
+                return "Holiday account";
+        }
     }
 
     // Create an approved holiday for the selected employee.
     async function handleScheduleHoliday() {
         if (!selectedReminder) return;
+
+        if (!holidayAccountId) {
+            setErrorMessage("Please select a holiday account.");
+            return;
+        }
 
         if (!startDate || !endDate) {
             setErrorMessage("Please select both dates.");
@@ -99,10 +155,12 @@ export function HolidayExpiryReminderAccountant() {
             await apiClient.api.createHolidayForUser
                 .requestCreateHolidayForUser(
                     { userId: selectedReminder.userId },
-                    { startDate, endDate }
+                    { holidayAccountId, startDate, endDate }
                 );
 
             setSelectedReminder(null);
+            setAccounts([]);
+            setHolidayAccountId("");
             setSuccessMessage(
                 `Holiday successfully scheduled for ${selectedReminder.userName}.`
             );
@@ -195,6 +253,40 @@ export function HolidayExpiryReminderAccountant() {
                                 void handleScheduleHoliday();
                             }}
                         >
+                            <label htmlFor="holidayAccount">
+                                Holiday account
+                            </label>
+
+                            <select
+                                id="holidayAccount"
+                                value={holidayAccountId}
+                                onChange={(event) =>
+                                    setHolidayAccountId(event.target.value)
+                                }
+                                disabled={
+                                    isLoadingAccounts ||
+                                    accounts.length === 0
+                                }
+                                required
+                            >
+                                <option value="" disabled>
+                                    Select a holiday account
+                                </option>
+
+                                {accounts.map((account) => (
+                                    <option
+                                        key={account.id}
+                                        value={account.id}
+                                    >
+                                        {getAccountLabel(account.type)}
+                                    </option>
+                                ))}
+                            </select>
+
+                            {isLoadingAccounts && (
+                                <p>Loading employee accounts...</p>
+                            )}
+
                             <label htmlFor="startDate">
                                 Start date
                             </label>

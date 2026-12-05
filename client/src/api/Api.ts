@@ -178,6 +178,8 @@ export interface HolidayRequestDto {
 }
 
 export interface CreateRequestDto {
+  /** @format guid */
+  holidayAccountId: string;
   /** @format date */
   startDate: string;
   /** @format date */
@@ -287,6 +289,8 @@ export interface HolidayRequest {
   /** @format guid */
   id: string;
   userId: string;
+  /** @format guid */
+  holidayAccountId?: string | null;
   /** @format date-time */
   createdAt: string;
   cancellationReason?: string | null;
@@ -351,10 +355,6 @@ export interface CreateWorkScheduleDto {
 export interface AccountGetAccountByIdParams {
   /** @format guid */
   id?: string;
-}
-
-export interface AccountGetAccountsForUserParams {
-  userId?: string;
 }
 
 export interface AccountGetAvailableBalanceParams {
@@ -716,14 +716,10 @@ export class Api<
      * @request GET:/GetAccountsForUser
      * @secure
      */
-    accountGetAccountsForUser: (
-      query: AccountGetAccountsForUserParams = {},
-      params: RequestParams = {},
-    ) =>
+    accountGetAccountsForUser: (params: RequestParams = {}) =>
       this.request<HolidayAccount[], any>({
         path: `/GetAccountsForUser`,
         method: "GET",
-        query: query,
         secure: true,
         format: "json",
         ...params,

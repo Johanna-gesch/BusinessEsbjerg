@@ -22,8 +22,13 @@ public class AccountController(AccountService service, AccountOverviewService ov
 
     [Authorize]
     [HttpGet(nameof(GetAccountsForUser))]
-    public async Task<ActionResult<ICollection<HolidayAccount>>> GetAccountsForUser(string userId)
+    public async Task<ActionResult<ICollection<HolidayAccount>>> GetAccountsForUser()
     {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrWhiteSpace(userId))
+            return Unauthorized();
+        
         var accounts = await service.GetAccountsForUserAsync(userId);
 
         return Ok(accounts);

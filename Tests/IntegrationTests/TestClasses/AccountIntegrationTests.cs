@@ -42,7 +42,7 @@ public class AccountIntegrationTests
             // Arrange
             await _helpers.AuthorizeAsAdmin();
 
-            var (userId, accounts) = await _helpers.CreateUserWithAccounts();
+            var (userId, username, accounts) = await _helpers.CreateUserWithAccounts();
 
             createdUserId = userId;
 
@@ -84,59 +84,14 @@ public class AccountIntegrationTests
     }
 
     [Fact]
-    public async Task GetAccountsForUser_WithExistingAccounts_ReturnsUserAccounts()
-    {
-
-        string? createdUserId = null;
-        
-        try
-        {
-            // Arrange
-            await _helpers.AuthorizeAsAdmin();
-
-            var (userId, _) = await _helpers.CreateUserWithAccounts();
-
-            createdUserId = userId;
-
-            // Act
-            var response = await _client.GetAsync(
-                $"/GetAccountsForUser?userId={Uri.EscapeDataString(userId)}");
-
-            // Assert
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-
-            var accounts =
-                await response.Content.ReadFromJsonAsync<List<HolidayAccount>>();
-
-            Assert.NotNull(accounts);
-            Assert.Equal(2, accounts.Count);
-
-            Assert.Contains(accounts, a => a.Type == HolidayType.Week1_5);
-            Assert.Contains(accounts, a => a.Type == HolidayType.Week6);
-
-            Assert.All(accounts, account =>
-                Assert.Equal(userId, account.UserId));
-        }
-        finally
-        {
-            //Cleanup
-            if (createdUserId != null) 
-                await _helpers.RemoveUserWithAccounts(createdUserId);
-        }
-        
-    }
-
-    [Fact]
-    public async Task GetAccountsForUser_WithUnknownUser_ReturnsEmptyList()
+    public async Task GetAccountsForUser_ReturnsAuthenticatedUsersAccounts()
     {
         // Arrange
         await _helpers.AuthorizeAsAdmin();
-
-        var unknownUserId = Guid.NewGuid().ToString();
+        var adminUserId = await _helpers.GetAdminUserId();
 
         // Act
-        var response = await _client.GetAsync(
-            $"/GetAccountsForUser?userId={unknownUserId}");
+        var response = await _client.GetAsync("/GetAccountsForUser");
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -145,7 +100,43 @@ public class AccountIntegrationTests
             await response.Content.ReadFromJsonAsync<List<HolidayAccount>>();
 
         Assert.NotNull(accounts);
-        Assert.Empty(accounts);
+        Assert.Equal(2, accounts.Count);
+
+        Assert.Contains(accounts, a => a.Type == HolidayType.Week1_5);
+        Assert.Contains(accounts, a => a.Type == HolidayType.Week6);
+
+        Assert.All(accounts, account =>
+            Assert.Equal(adminUserId, account.UserId));
+    }
+
+    [Fact]
+    public async Task GetAccountsForUser_ReturnsAccountsForAuthenticatedUser()
+    {
+        // Arrange
+        var (userId, username, accounts) = await _helpers.CreateUserWithAccounts();
+
+        try
+        {
+            await _helpers.AuthorizeAsUser(username, "TestPassword123");
+
+            // Act
+            var response = await _client.GetAsync("/GetAccountsForUser");
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            var result =
+                await response.Content.ReadFromJsonAsync<List<HolidayAccount>>();
+
+            Assert.NotNull(result);
+            Assert.Equal(2, result.Count);
+            Assert.All(result, account =>
+                Assert.Equal(userId, account.UserId));
+        }
+        finally
+        {
+            await _helpers.RemoveUserWithAccounts(userId);
+        }
     }
 
     #endregion
