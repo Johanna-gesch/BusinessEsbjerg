@@ -30,6 +30,11 @@ public class WorkScheduleRepoStub : IWorkScheduleRepo
             .ToList());
     }
 
+    public async Task<List<WorkScheduleHistory>> GetAllHistoryAsync()
+    {
+        return await Task.FromResult(History);
+    }
+
     public Task<List<WorkScheduleHistory>> GetSchedulesForPeriod(string userId, DateOnly start, DateOnly end)
     {
         // Get all schedules that have become effective by the end date.

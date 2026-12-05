@@ -15,19 +15,17 @@ public class ReservedTransactionService(
         if (!requests.Any())
             return;
 
-        var hasReservations = false;
+        // Retrieve all transactions for these requests in one query.
+        var requestIds = requests
+            .Select(r => r.Id)
+            .ToList();
 
-        foreach (var request in requests)
-        {
-            var transactions = await transactionRepo.GetByRequestId(request.Id);
+        var transactions = await transactionRepo.GetByRequestIds(requestIds);
 
-            if (transactions.Any(t =>
-                    t.TransactionType == HolidayTransactionType.Reserved))
-            {
-                hasReservations = true;
-                break;
-            }
-        }
+        // Only continue if there are negative Reserved transactions to convert.
+        var hasReservations = transactions.Any(t =>
+            t.TransactionType == HolidayTransactionType.Reserved &&
+            t.AmountHours < 0);
 
         if (!hasReservations)
             return;
@@ -41,12 +39,12 @@ public class ReservedTransactionService(
 
             foreach (var group in requestGroups)
             {
-                var requestIds = group
+                var groupRequestIds = group
                     .Select(r => r.Id)
                     .ToList();
 
                 await transactionRepo.UpdateReservedTransactionsForRequests(
-                    requestIds,
+                    groupRequestIds,
                     group.Key);
             }
 
