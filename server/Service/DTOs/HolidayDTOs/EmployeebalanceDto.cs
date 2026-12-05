@@ -1,6 +1,6 @@
 using LinqToDB.Mapping;
 
-namespace Service.DTOs;
+namespace Service.DTOs.HolidayDTOs;
 
 public class EmployeebalanceDto
 {

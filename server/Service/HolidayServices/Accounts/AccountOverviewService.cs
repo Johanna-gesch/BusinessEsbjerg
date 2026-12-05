@@ -2,6 +2,7 @@ using Infra.Entities;
 using Infra.Entities.HolidayTracking.Transactions;
 using Infra.Repositories.Interfaces;
 using Service.DTOs;
+using Service.DTOs.HolidayDTOs;
 
 namespace Service.HolidayServices.Accounts;
 

@@ -90,6 +90,25 @@ We chose to setup GitHub Actions pretty early in the process, since we thought i
 everything newly made actually works as it should.
 
 ## Github Project
+We used GitHub Projects throughout the development process to organize tasks and maintain an overview of the project's 
+progress.
+
+At the beginning, we created an initial set of issues based on the tasks we already knew needed to be completed. As 
+development progressed, we continuously added new issues whenever additional tasks or problems were identified.
+
+We used three columns to track the status of our work: Backlog, In Progress, and Done. Team members assigned themselves 
+to the issues they were working on, making it easier to see who was responsible for each task.
+
+We also used issues to create branches, and once a pull request was merged, the corresponding branch was deleted to 
+keep the repository organized.
+
+Our pull requests were supported by GitHub Actions, which automatically ran our tests whenever a pull request was 
+created or updated. Although we did not enforce mandatory reviews, we reviewed each other's pull requests in 
+approximately 95% of cases.
+### Middle-way
+![Github_Project_Middleway.png](Github_Project_Middleway.png)
+### Done
+![Github_Project_Done.png](Github_Project_Done.png)
 
 ## Sustainability
 

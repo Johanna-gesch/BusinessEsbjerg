@@ -36,19 +36,32 @@ public class TransferService(
     }
 
     // Earned hours plus all plus and minus transactions
-    private async Task<List<Remaining>> GetRemaining(HolidayAccount account, DateOnly today)
+    private async Task<List<Remaining>> GetRemaining(
+        HolidayAccount account,
+        DateOnly today)
     {
-        var earnings = await earningRepo.GetEarningsByUserAndAccount(account.UserId, account.Id);
-        var transactions = await transactionRepo.GetByAccount(account.Id);
-
-        return earnings
+        var earnings = (await earningRepo.GetEarningsByUserAndAccount(
+                account.UserId, account.Id))
             .Where(e => e.EarnedDate <= today && e.ExpiryDate >= today)
-            .Select(e => new Remaining(e, e.EarnedHours + transactions
-                .Where(t => t.HolidayEarningId == e.Id
-                            && t.TransactionType != HolidayTransactionType.Earned
-                            && (t.TransactionDate <= today
-                                || t.TransactionType == HolidayTransactionType.Reserved))
-                .Sum(t => t.AmountHours)))
+            .ToList();
+    
+        var earningIds = earnings.Select(e => e.Id).ToList();
+    
+        var transactions = await transactionRepo.GetByEarningIds(
+            earningIds, today);
+    
+        var transactionTotals = transactions
+            .Where(t => t.HolidayEarningId.HasValue &&
+                        t.TransactionType != HolidayTransactionType.Earned)
+            .GroupBy(t => t.HolidayEarningId!.Value)
+            .ToDictionary(
+                group => group.Key,
+                group => group.Sum(t => t.AmountHours));
+    
+        return earnings
+            .Select(e => new Remaining(
+                e,
+                e.EarnedHours + transactionTotals.GetValueOrDefault(e.Id, 0)))
             .Where(r => r.Hours > 0)
             .ToList();
     }
@@ -81,42 +94,8 @@ public class TransferService(
     // Returns the maximum number of whole days the employee can transfer.
     public async Task<TransferOptionDto> GetOption(string userId, DateOnly today)
     {
-        if (string.IsNullOrWhiteSpace(userId))
-            throw new ValidationException("User id is required.");
-
-        var account = await GetWeek1_5Account(userId);
-        var remaining = await GetRemaining(account, today);
-
-        if (remaining.Count == 0)
-            return new TransferOptionDto();
-
-        // Only the holiday that expires first can be transferred.
-        var expiryDate = remaining.Min(r => r.Earning.ExpiryDate);
-
-        var requests = await transferRepo.GetByUserId(userId);
-        var alreadyRequested = requests.Any(r =>
-            r.FromExpiryDate == expiryDate &&
-            (r.Status == HolidayRequestStatus.Pending ||
-             r.Status == HolidayRequestStatus.Approved));
-
-        if (alreadyRequested)
-            return new TransferOptionDto { ExpiryDate = expiryDate };
-
-        var (hoursPerDay, workDays) = await GetWorkWeek(userId, today);
-
-        var availableHours = remaining
-            .Where(r => r.Earning.ExpiryDate == expiryDate)
-            .Sum(r => r.Hours);
-
-        var wholeDaysAvailable = (int)Math.Floor(
-            decimal.Round(availableHours, 2) / hoursPerDay);
-
-        return new TransferOptionDto
-        {
-            ExpiryDate = expiryDate,
-            MaxDays = Math.Min(wholeDaysAvailable, Math.Min(workDays, MaxTransferDays)),
-            HoursPerDay = hoursPerDay
-        };
+        var (_, option) = await GetOptionDetails(userId, today);
+        return option;
     }
 
 
@@ -127,14 +106,11 @@ public class TransferService(
             throw new ValidationException(
                 $"You can transfer between 1 and {MaxTransferDays} whole days.");
 
-        var option = await GetOption(userId, today);
+        var (account, option) = await GetOptionDetails(userId, today);
 
         if (days > option.MaxDays)
             throw new ValidationException(
                 $"You can transfer at most {option.MaxDays} days right now.");
-
-        var account = await GetWeek1_5Account(userId);
-        var (hoursPerDay, _) = await GetWorkWeek(userId, today);
 
         await transferRepo.Insert(new HolidayTransferRequest
         {
@@ -142,7 +118,7 @@ public class TransferService(
             UserId = userId,
             HolidayAccountId = account.Id,
             Days = days,
-            Hours = decimal.Round(days * hoursPerDay, 2),
+            Hours = decimal.Round(days * option.HoursPerDay, 2),
             FromExpiryDate = option.ExpiryDate
                              ?? throw new ValidationException("There is no holiday available to transfer."),
             Status = HolidayRequestStatus.Pending,
@@ -330,4 +306,47 @@ public class TransferService(
         CreatedAt = request.CreatedAt,
         RejectionReason = request.RejectionReason
     };
+    
+    private async Task<(HolidayAccount Account, TransferOptionDto Option)>
+        GetOptionDetails(string userId, DateOnly today)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new ValidationException("User id is required.");
+
+        var account = await GetWeek1_5Account(userId);
+        var remaining = await GetRemaining(account, today);
+
+        if (remaining.Count == 0)
+            return (account, new TransferOptionDto());
+
+        // Only the holiday that expires first can be transferred.
+        var expiryDate = remaining.Min(r => r.Earning.ExpiryDate);
+
+        var requests = await transferRepo.GetByUserId(userId);
+        var alreadyRequested = requests.Any(r =>
+            r.FromExpiryDate == expiryDate &&
+            (r.Status == HolidayRequestStatus.Pending ||
+             r.Status == HolidayRequestStatus.Approved));
+
+        if (alreadyRequested)
+            return (account, new TransferOptionDto { ExpiryDate = expiryDate });
+
+        var (hoursPerDay, workDays) = await GetWorkWeek(userId, today);
+
+        var availableHours = remaining
+            .Where(r => r.Earning.ExpiryDate == expiryDate)
+            .Sum(r => r.Hours);
+
+        var wholeDaysAvailable = (int)Math.Floor(
+            decimal.Round(availableHours, 2) / hoursPerDay);
+
+        var option = new TransferOptionDto
+        {
+            ExpiryDate = expiryDate,
+            MaxDays = Math.Min(wholeDaysAvailable, Math.Min(workDays, MaxTransferDays)),
+            HoursPerDay = hoursPerDay
+        };
+
+        return (account, option);
+    }
 }
