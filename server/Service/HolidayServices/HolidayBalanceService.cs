@@ -1,5 +1,4 @@
-﻿
-using Infra;
+﻿using Infra;
 using Infra.Entities;
 using Infra.Entities.HolidayTracking.Accounts;
 using Infra.Entities.HolidayTracking.Earnings;
@@ -70,7 +69,7 @@ public class HolidayBalanceService(
                 date,
                 includeUsedTransactions: true,
                 includeFutureReservations: true);
-            
+
             switch (account.Type)
             {
                 case HolidayType.Week1_5:
@@ -114,7 +113,7 @@ public class HolidayBalanceService(
 
         return decimal.Round(actualBalance + projectedEarnings, 2);
     }
-    
+
     /// <summary>
     /// Calculates the projected balance of one account on a future date.
     /// It combines the balance from existing earnings and transactions
@@ -135,8 +134,8 @@ public class HolidayBalanceService(
                       ?? throw new NotFoundException("Holiday account not found.");
 
         return await CalculateProjectedBalance(
-            account, 
-            checkpoint, 
+            account,
+            checkpoint,
             excludeRequestTransactions);
     }
 
@@ -273,64 +272,56 @@ public class HolidayBalanceService(
     /// </summary>
     public async Task<List<HolidayTransaction>> AllocateHours(
         string userId,
+        Guid accountId,
         decimal requiredHours,
         DateOnly date)
     {
         if (string.IsNullOrWhiteSpace(userId))
             throw new ValidationException("User id is required.");
 
+        if (accountId == Guid.Empty)
+            throw new ValidationException("Account id is required.");
+
         if (requiredHours <= 0)
             throw new ValidationException(
                 "Required hours must be greater than zero.");
 
-        // Retrieve both holiday accounts belonging to the employee.
-        var accounts = await accountRepo.GetUserAccountsAsync(userId);
+        var account = await accountRepo.GetByIdAsync(accountId);
 
-        // Keep track of each eligible earning, its account,
-        // and the number of hours remaining in that earning.
-        var availableEarnings =
-            new List<(HolidayEarning Earning, Guid AccountId, decimal RemainingHours)>();
+        if (account is null || account.UserId != userId)
+            throw new ValidationException("The selected account doesn't belong to this user");
 
-        foreach (var account in accounts)
-        {
-            var earnings = await earningRepo.GetEarningsByUserAndAccount(
-                userId,
-                account.Id);
+        var earnings = await earningRepo.GetEarningsByUserAndAccount(
+            userId,
+            account.Id);
 
-            var transactions = await transactionRepo.GetByAccount(account.Id);
+        var transactions = await transactionRepo.GetByAccount(account.Id);
 
-            // Only include earnings that have been earned, have not expired,
-            // and are available for use on the requested date.
-            var accountEarnings = earnings
-                .Where(e =>
-                    e.EarnedDate <= date &&
-                    e.ExpiryDate >= date &&
-                    (account.Type != HolidayType.Week6 ||
-                     date >= new DateOnly(e.EarnedDate.Year + 1, 5, 1)))
-                .Select(e => new
-                {
-                    Earning = e,
-                    RemainingHours = CalculateRemainingHours(
-                        e,
-                        transactions,
-                        date,
-                        includeUsedTransactions: true,
-                        includeFutureReservations: true)
-                })
-                .Where(x => x.RemainingHours > 0);
-
-            availableEarnings.AddRange(
-                accountEarnings.Select(x =>
-                    (x.Earning, account.Id, x.RemainingHours)));
-        }
-
-        // FIFO: use the earnings that expire first.
-        var orderedEarnings = availableEarnings
+        // Only include earnings that have been earned, have not expired,
+        // and are available for use on the requested date.
+        var availableEarnings = earnings
+            .Where(e =>
+                e.EarnedDate <= date &&
+                e.ExpiryDate >= date &&
+                (account.Type != HolidayType.Week6 ||
+                 date >= new DateOnly(e.EarnedDate.Year + 1, 5, 1)))
+            .Select(e => new
+            {
+                Earning = e,
+                RemainingHours = CalculateRemainingHours(
+                    e,
+                    transactions,
+                    date,
+                    includeUsedTransactions: true,
+                    includeFutureReservations: true)
+            })
+            .Where(x => x.RemainingHours > 0)
+            // FIFO: use the earnings that expire first.
             .OrderBy(x => x.Earning.ExpiryDate)
             .ThenBy(x => x.Earning.EarnedDate)
-            .ToList();
+            .ToList();;
 
-        var availableBalance = orderedEarnings.Sum(x => x.RemainingHours);
+        var availableBalance = availableEarnings.Sum(x => x.RemainingHours);
 
         if (availableBalance < requiredHours)
             throw new ValidationException(
@@ -340,7 +331,7 @@ public class HolidayBalanceService(
         var allocations = new List<HolidayTransaction>();
         var hoursToAllocate = requiredHours;
 
-        foreach (var item in orderedEarnings)
+        foreach (var item in availableEarnings)
         {
             if (hoursToAllocate <= 0)
                 break;
@@ -354,7 +345,7 @@ public class HolidayBalanceService(
             allocations.Add(new HolidayTransaction
             {
                 Id = Guid.NewGuid(),
-                HolidayAccountId = item.AccountId,
+                HolidayAccountId = accountId,
                 HolidayEarningId = item.Earning.Id,
                 AmountHours = -hoursFromEarning,
                 TransactionDate = date,
