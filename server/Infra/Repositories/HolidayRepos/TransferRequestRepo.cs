@@ -1,8 +1,9 @@
+using Infra.Entities.HolidayTracking.Requests;
 using Infra.Repositories.Interfaces;
 using LinqToDB;
 using LinqToDB.Async;
 
-namespace Infra.Entities.HolidayTracking.Requests;
+namespace Infra.Repositories.HolidayRepos;
 
 public class TransferRequestRepo (MyDatabaseConnection dc) : ITransferRequestRepo
 {
@@ -35,5 +36,16 @@ public class TransferRequestRepo (MyDatabaseConnection dc) : ITransferRequestRep
         return await dc.HolidayTransferRequests
             .OrderByDescending(r => r.CreatedAt)
             .ToListAsync();
+    }
+    
+    public async Task<bool> HasActiveRequestForExpiry(
+        string userId,
+        DateOnly expiryDate)
+    {
+        return await dc.HolidayTransferRequests.AnyAsync(r =>
+            r.UserId == userId &&
+            r.FromExpiryDate == expiryDate &&
+            (r.Status == HolidayRequestStatus.Pending ||
+             r.Status == HolidayRequestStatus.Approved));
     }
 }

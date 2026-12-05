@@ -9,4 +9,8 @@ public interface ITransferRequestRepo
     Task<HolidayTransferRequest?> GetById(Guid id);
     Task<List<HolidayTransferRequest>> GetByUserId(string userId);
     Task<List<HolidayTransferRequest>> GetAll(); 
+    
+    Task<bool> HasActiveRequestForExpiry(
+        string userId,
+        DateOnly expiryDate);
 }
