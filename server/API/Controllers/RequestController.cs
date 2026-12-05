@@ -30,6 +30,7 @@ public class RequestController(RequestService requestService) : ControllerBase
         return Ok(requests);
     }
     
+    [Authorize]
     [HttpPost(nameof(CreateRequest))]
     public async Task<IActionResult> CreateRequest([FromBody] CreateRequestDto dto)
     {
@@ -52,6 +53,7 @@ public class RequestController(RequestService requestService) : ControllerBase
         return NoContent();
     }
     
+    [Authorize]
     [HttpPut(nameof(CancelRequest))]
     public async Task<IActionResult> CancelRequest(Guid requestId)
     {
