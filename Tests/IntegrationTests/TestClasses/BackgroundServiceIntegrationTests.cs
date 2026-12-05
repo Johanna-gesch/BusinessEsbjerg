@@ -24,7 +24,7 @@ public class BackgroundServiceIntegrationTests
         {
             var helpers = new HelperMethods(setupFactory, setupClient);
 
-            var (userId, createdAccounts) = await helpers.CreateUserWithAccounts();
+            var (userId, username, createdAccounts) = await helpers.CreateUserWithAccounts();
 
             createdUserId = userId;
             accounts = createdAccounts;

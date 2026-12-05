@@ -26,7 +26,7 @@ public class EarningsIntegrationTests : IClassFixture<CustomWebApplicationFactor
         try
         {
             // Arrange
-            var (userId, accounts) = await _helpers.CreateUserWithAccounts();
+            var (userId,username, accounts) = await _helpers.CreateUserWithAccounts();
 
             createdUserId = userId;
 

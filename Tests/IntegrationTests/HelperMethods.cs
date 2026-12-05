@@ -38,6 +38,28 @@ public class HelperMethods
             new AuthenticationHeaderValue("Bearer", token);
     }
     
+    public async Task AuthorizeAsUser(string username, string password)
+    {
+        var loginResponse = await _client.PostAsJsonAsync(
+            "/login",
+            new
+            {
+                Username = username,
+                Password = password
+            });
+
+        loginResponse.EnsureSuccessStatusCode();
+
+        var result = await loginResponse.Content
+            .ReadFromJsonAsync<LoginResponseDTO>();
+
+        if (result == null || string.IsNullOrWhiteSpace(result.Token))
+            throw new InvalidOperationException("Could not retrieve user token.");
+
+        _client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", result.Token);
+    }
+    
     public async Task<string> LoginAsAdmin()
     {
         const string username = "integration_admin";
@@ -116,7 +138,7 @@ public class HelperMethods
         return admin!.UserId;
     }
     
-    public async Task<(string UserId, List<HolidayAccount> accounts)> CreateUserWithAccounts()
+    public async Task<(string UserId, string Username, List<HolidayAccount> accounts)> CreateUserWithAccounts()
     {
         using var scope = _factory.Services.CreateScope();
 
@@ -139,7 +161,7 @@ public class HelperMethods
 
         var accounts = await accountRepo.GetUserAccountsAsync(user!.UserId);
 
-        return (user.UserId, accounts.ToList());
+        return (user.UserId, username, accounts.ToList());
     }
     
     public async Task CreateWorkScheduleHistory(
