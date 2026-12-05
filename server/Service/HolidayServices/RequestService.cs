@@ -13,6 +13,7 @@ public class RequestService(
     CalendarDayService calendarDayService,
     ITransactionRepo transactionRepo,
     IUserRepo userRepo,
+    IAccountRepo accountRepo,
     IUnitOfWork unitOfWork)
 {
     private const int MaxRejectionReasonLength = 255;
@@ -61,6 +62,15 @@ public class RequestService(
         if (string.IsNullOrWhiteSpace(userId))
             throw new ValidationException("User id is required.");
 
+        if (dto.HolidayAccountId == Guid.Empty)
+            throw new ValidationException("Holiday account is required.");
+
+        var account = await accountRepo.GetByIdAsync(dto.HolidayAccountId);
+
+        if (account is null || account.UserId != userId)
+            throw new ValidationException(
+                "The selected holiday account does not belong to this user.");
+        
         if (await IsOverlapAsync(userId, dto.StartDate, dto.EndDate))
             throw new ValidationException(
                 "There is overlap with another one of your requests.");
@@ -70,6 +80,7 @@ public class RequestService(
         {
             Id = Guid.NewGuid(),
             UserId = userId,
+            HolidayAccountId = dto.HolidayAccountId,
             CreatedAt = DateTime.UtcNow,
             StartDate = dto.StartDate,
             EndDate = dto.EndDate,
@@ -152,13 +163,20 @@ public class RequestService(
             request.EndDate,
             publicHolidays);
 
-        var balance = await holidayBalanceService.GetUserBalance(
-            request.UserId,
+        if (request.HolidayAccountId is null ||
+            request.HolidayAccountId == Guid.Empty)
+        {
+            throw new ValidationException(
+                "This request does not have a selected holiday account.");
+        }
+
+        var accountBalance = await holidayBalanceService.GetAvailableBalance(
+            request.HolidayAccountId.Value,
             calculationDate);
 
         var debtHours = Math.Max(
             0,
-            requiredHours - balance.TotalHours);
+            requiredHours - accountBalance);
 
         if (!await holidayBalanceService.IsDebtAllowed(
                 request.UserId,
@@ -171,11 +189,13 @@ public class RequestService(
 
         await ValidateAugust31Balances(request, existingRequests);
 
-        var hoursToAllocate = Math.Min(requiredHours, balance.TotalHours);
+        //Math.Max ensures that a negative account balance doesn't result in a negative allocation.
+        var hoursToAllocate = Math.Min(requiredHours, Math.Max(0, accountBalance));
 
         var transactions = hoursToAllocate > 0
             ? await holidayBalanceService.AllocateHours(
                 request.UserId,
+                request.HolidayAccountId.Value,
                 hoursToAllocate,
                 calculationDate)
             : new List<HolidayTransaction>();
@@ -407,6 +427,15 @@ public class RequestService(
 
         if (user == null)
             throw new NotFoundException("The employee was not found.");
+        
+        if (dto.HolidayAccountId == Guid.Empty)
+            throw new ValidationException("Holiday account is required.");
+
+        var account = await accountRepo.GetByIdAsync(dto.HolidayAccountId);
+
+        if (account == null || account.UserId != userId)
+            throw new ValidationException(
+                "The selected holiday account does not belong to this employee.");
 
         var existingRequests = await repo.GetByUserId(userId);
 
@@ -424,6 +453,7 @@ public class RequestService(
         {
             Id = Guid.NewGuid(),
             UserId = userId,
+            HolidayAccountId = dto.HolidayAccountId,
             CreatedAt = DateTime.UtcNow,
             StartDate = dto.StartDate,
             EndDate = dto.EndDate,

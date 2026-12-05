@@ -60,6 +60,7 @@ public class RequestServiceTests
             calendarDayService,
             _transactionRepoStub,
             _userRepoStub,
+            _accountRepoStub,
             _unitOfWorkStub);
     }
 
@@ -72,9 +73,11 @@ public class RequestServiceTests
     {
         // Arrange
         var userId = "user123";
+        var account = await AddAccount(userId, HolidayType.Week1_5);
 
         var dto = new CreateRequestDto
         {
+            HolidayAccountId = account.Id,
             StartDate = new DateOnly(2027, 8, 31),
             EndDate = new DateOnly(2027, 9, 7),
         };
@@ -202,88 +205,25 @@ public class RequestServiceTests
 
     #region Update Tests
     
-    /**
-     * This test does the following:
-     * Calculates the required hours
-     * Checks available balance
-     * Checks debt
-     * Allocates hours
-     * Approves request
-     */
     [Fact]
-    public async Task ApproveRequest_WithSufficientBalance_ApprovesRequest()
+    public async Task ApproveRequest_WithSufficientBalance_UsesOnlySelectedAccount()
     {
         // Arrange
         var userId = "user123";
 
-        var startDate = new DateOnly(2027, 9, 6); // Monday
-        var endDate = new DateOnly(2027, 9, 10); // Friday
+        var startDate = new DateOnly(2027, 9, 6);
+        var endDate = new DateOnly(2027, 9, 10);
+
+        var (selectedAccount, otherAccount) =
+            await AddApprovalTestData(userId, 40m, 100m);
 
         var request = CreateRequest();
         request.UserId = userId;
+        request.HolidayAccountId = selectedAccount.Id;
         request.StartDate = startDate;
         request.EndDate = endDate;
 
         await _repoStub.Insert(request);
-
-        // Add a 37-hour work schedule.
-        _scheduleRepoStub.Current.Add(new WorkSchedule
-        {
-            Id = Guid.NewGuid(),
-            UserId = userId,
-            EffectiveFrom = new DateOnly(2026, 1, 1),
-            MondayHours = 7.4m,
-            TuesdayHours = 7.4m,
-            WednesdayHours = 7.4m,
-            ThursdayHours = 7.4m,
-            FridayHours = 7.4m
-        });
-
-        _scheduleRepoStub.History.Add(new WorkScheduleHistory
-        {
-            Id = Guid.NewGuid(),
-            UserId = userId,
-            EffectiveFrom = new DateOnly(2026, 1, 1),
-            MondayHours = 7.4m,
-            TuesdayHours = 7.4m,
-            WednesdayHours = 7.4m,
-            ThursdayHours = 7.4m,
-            FridayHours = 7.4m
-        });
-
-        // Add both holiday accounts.
-        var week1_5Account = new HolidayAccount
-        {
-            Id = Guid.NewGuid(),
-            UserId = userId,
-            Type = HolidayType.Week1_5
-        };
-
-        var week6Account = new HolidayAccount
-        {
-            Id = Guid.NewGuid(),
-            UserId = userId,
-            Type = HolidayType.Week6
-        };
-
-        await _accountRepoStub.InsertAsync(week1_5Account);
-        await _accountRepoStub.InsertAsync(week6Account);
-
-        // Give the Week1_5 account 40 available hours.
-        await _earningRepoStub.SaveEarningsTransaction(
-            new List<HolidayEarning>
-            {
-                new()
-                {
-                    Id = Guid.NewGuid(),
-                    UserId = userId,
-                    HolidayAccountId = week1_5Account.Id,
-                    EarnedDate = new DateOnly(2026, 1, 1),
-                    EarnedHours = 40m,
-                    EarnedDays = 0m,
-                    ExpiryDate = new DateOnly(2099, 12, 31)
-                }
-            });
 
         // Act
         await _requestService.UpdateRequestStatusAsync(
@@ -294,25 +234,28 @@ public class RequestServiceTests
         var updatedRequest = await _repoStub.GetById(request.Id);
 
         Assert.NotNull(updatedRequest);
-        Assert.Equal(
-            HolidayRequestStatus.Approved,
-            updatedRequest.Status);
+        Assert.Equal(HolidayRequestStatus.Approved, updatedRequest.Status);
 
-        Assert.NotEmpty(_transactionRepoStub.Transactions);
-        var createdTransactions = _transactionRepoStub.Transactions;
+        var createdTransactions = _transactionRepoStub.Transactions
+            .Where(t => t.HolidayRequestId == request.Id)
+            .ToList();
+
+        Assert.NotEmpty(createdTransactions);
 
         Assert.All(createdTransactions, transaction =>
         {
-            Assert.Equal(
-                HolidayTransactionType.Reserved,
-                transaction.TransactionType);
-
+            Assert.Equal(selectedAccount.Id, transaction.HolidayAccountId);
+            Assert.Equal(HolidayTransactionType.Reserved, transaction.TransactionType);
             Assert.True(transaction.AmountHours < 0);
             Assert.Equal(request.Id, transaction.HolidayRequestId);
         });
-        Assert.Equal(
-            -37m,
-            createdTransactions.Sum(t => t.AmountHours));
+
+        Assert.Equal(-37m, createdTransactions.Sum(t => t.AmountHours));
+
+        // The other account must not have been used.
+        Assert.DoesNotContain(
+            createdTransactions,
+            t => t.HolidayAccountId == otherAccount.Id);
 
         Assert.True(_unitOfWorkStub.TransactionStarted);
         Assert.True(_unitOfWorkStub.TransactionCommitted);
@@ -330,87 +273,31 @@ public class RequestServiceTests
         // Arrange
         var userId = "user123";
 
-        var startDate = new DateOnly(2027, 9, 6); // Monday
-        var endDate = new DateOnly(2027, 9, 17); // Friday, following week
+        var startDate = new DateOnly(2027, 9, 6);
+        var endDate = new DateOnly(2027, 9, 17);
+
+        var (selectedAccount, otherAccount) =
+            await AddApprovalTestData(userId, 10m, 100m);
 
         var request = CreateRequest();
         request.UserId = userId;
+        request.HolidayAccountId = selectedAccount.Id;
         request.StartDate = startDate;
         request.EndDate = endDate;
 
         await _repoStub.Insert(request);
 
-        // Add a 37-hour work schedule.
-        _scheduleRepoStub.Current.Add(new WorkSchedule
-        {
-            Id = Guid.NewGuid(),
-            UserId = userId,
-            EffectiveFrom = new DateOnly(2026, 1, 1),
-            MondayHours = 7.4m,
-            TuesdayHours = 7.4m,
-            WednesdayHours = 7.4m,
-            ThursdayHours = 7.4m,
-            FridayHours = 7.4m
-        });
-
-        _scheduleRepoStub.History.Add(new WorkScheduleHistory
-        {
-            Id = Guid.NewGuid(),
-            UserId = userId,
-            EffectiveFrom = new DateOnly(2026, 1, 1),
-            MondayHours = 7.4m,
-            TuesdayHours = 7.4m,
-            WednesdayHours = 7.4m,
-            ThursdayHours = 7.4m,
-            FridayHours = 7.4m
-        });
-
-        // Add both holiday accounts.
-        var week1_5Account = new HolidayAccount
-        {
-            Id = Guid.NewGuid(),
-            UserId = userId,
-            Type = HolidayType.Week1_5
-        };
-
-        var week6Account = new HolidayAccount
-        {
-            Id = Guid.NewGuid(),
-            UserId = userId,
-            Type = HolidayType.Week6
-        };
-
-        await _accountRepoStub.InsertAsync(week1_5Account);
-        await _accountRepoStub.InsertAsync(week6Account);
-
-        // Give the user only 10 available hours.
-        await _earningRepoStub.SaveEarningsTransaction(
-            new List<HolidayEarning>
-            {
-                new()
-                {
-                    Id = Guid.NewGuid(),
-                    UserId = userId,
-                    HolidayAccountId = week1_5Account.Id,
-                    EarnedDate = new DateOnly(2026, 1, 1),
-                    EarnedHours = 10m,
-                    EarnedDays = 0m,
-                    ExpiryDate = new DateOnly(2099, 12, 31)
-                }
-            });
-
         // Act & Assert
-        await Assert.ThrowsAsync<ValidationException>(() => _requestService.UpdateRequestStatusAsync(
-            request.Id,
-            HolidayRequestStatus.Approved));
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            _requestService.UpdateRequestStatusAsync(
+                request.Id,
+                HolidayRequestStatus.Approved));
 
         // The request should still be pending.
         var unchangedRequest = await _repoStub.GetById(request.Id);
 
         Assert.NotNull(unchangedRequest);
-        Assert.Equal(
-            HolidayRequestStatus.Pending,
-            unchangedRequest.Status);
+        Assert.Equal(HolidayRequestStatus.Pending, unchangedRequest.Status);
 
         // No transactions should have been created.
         Assert.Empty(_transactionRepoStub.Transactions);
@@ -419,6 +306,9 @@ public class RequestServiceTests
         Assert.False(_unitOfWorkStub.TransactionStarted);
         Assert.False(_unitOfWorkStub.TransactionCommitted);
         Assert.False(_unitOfWorkStub.TransactionRolledBack);
+
+        // The other account's balance must not make the request approvable.
+        Assert.NotEqual(selectedAccount.Id, otherAccount.Id);
     }
     
     [Fact]
@@ -478,7 +368,7 @@ public class RequestServiceTests
         var userId = "user123";
         var year = DateTime.Today.Year + 1;
 
-        await AddApprovalTestData(userId);
+        var (selectedAccount, _) = await AddApprovalTestData(userId);
 
         var statuses = new[]
         {
@@ -504,6 +394,7 @@ public class RequestServiceTests
         {
             Id = Guid.NewGuid(),
             UserId = userId,
+            HolidayAccountId = selectedAccount.Id,
             StartDate = new DateOnly(year + 1, 8, 30),
             EndDate = new DateOnly(year + 1, 8, 30),
             CreatedAt = DateTime.UtcNow,
@@ -535,12 +426,14 @@ public class RequestServiceTests
         var userId = "user123";
         var year = DateTime.Today.Year + 1;
 
-        await AddApprovalTestData(userId);
+        var (selectedAccount, otherAccount) =
+            await AddApprovalTestData(userId);
 
         var request = new HolidayRequest
         {
             Id = Guid.NewGuid(),
             UserId = userId,
+            HolidayAccountId = selectedAccount.Id,
             StartDate = new DateOnly(year, 8, 30),
             EndDate = new DateOnly(year, 9, 3),
             CreatedAt = DateTime.UtcNow,
@@ -786,64 +679,104 @@ public class RequestServiceTests
         };
     }
     
-    private async Task AddApprovalTestData(string userId)
+    private async Task<(HolidayAccount SelectedAccount, HolidayAccount OtherAccount)>
+    AddApprovalTestData(
+        string userId,
+        decimal selectedAccountHours = 40m,
+        decimal otherAccountHours = 0m)
+{
+    var schedule = new WorkSchedule
     {
-        var schedule = new WorkSchedule
+        Id = Guid.NewGuid(),
+        UserId = userId,
+        EffectiveFrom = new DateOnly(DateTime.Today.Year - 1, 1, 1),
+        MondayHours = 7.4m,
+        TuesdayHours = 7.4m,
+        WednesdayHours = 7.4m,
+        ThursdayHours = 7.4m,
+        FridayHours = 7.4m
+    };
+
+    _scheduleRepoStub.Current.Add(schedule);
+
+    _scheduleRepoStub.History.Add(new WorkScheduleHistory
+    {
+        Id = Guid.NewGuid(),
+        UserId = userId,
+        EffectiveFrom = schedule.EffectiveFrom,
+        MondayHours = 7.4m,
+        TuesdayHours = 7.4m,
+        WednesdayHours = 7.4m,
+        ThursdayHours = 7.4m,
+        FridayHours = 7.4m
+    });
+
+    var selectedAccount = new HolidayAccount
+    {
+        Id = Guid.NewGuid(),
+        UserId = userId,
+        Type = HolidayType.Week1_5
+    };
+
+    var otherAccount = new HolidayAccount
+    {
+        Id = Guid.NewGuid(),
+        UserId = userId,
+        Type = HolidayType.Week6
+    };
+
+    await _accountRepoStub.InsertAsync(selectedAccount);
+    await _accountRepoStub.InsertAsync(otherAccount);
+
+    var earnings = new List<HolidayEarning>();
+
+    if (selectedAccountHours > 0)
+    {
+        earnings.Add(new HolidayEarning
         {
             Id = Guid.NewGuid(),
             UserId = userId,
-            EffectiveFrom = new DateOnly(DateTime.Today.Year - 1, 1, 1),
-            MondayHours = 7.4m,
-            TuesdayHours = 7.4m,
-            WednesdayHours = 7.4m,
-            ThursdayHours = 7.4m,
-            FridayHours = 7.4m
-        };
-
-        _scheduleRepoStub.Current.Add(schedule);
-
-        _scheduleRepoStub.History.Add(new WorkScheduleHistory
-        {
-            Id = Guid.NewGuid(),
-            UserId = userId,
-            EffectiveFrom = schedule.EffectiveFrom,
-            MondayHours = 7.4m,
-            TuesdayHours = 7.4m,
-            WednesdayHours = 7.4m,
-            ThursdayHours = 7.4m,
-            FridayHours = 7.4m
+            HolidayAccountId = selectedAccount.Id,
+            EarnedDate = new DateOnly(DateTime.Today.Year - 1, 1, 1),
+            EarnedHours = selectedAccountHours,
+            EarnedDays = 0m,
+            ExpiryDate = new DateOnly(2099, 12, 31)
         });
+    }
 
-        var week1_5Account = new HolidayAccount
+    if (otherAccountHours > 0)
+    {
+        earnings.Add(new HolidayEarning
         {
             Id = Guid.NewGuid(),
             UserId = userId,
-            Type = HolidayType.Week1_5
-        };
+            HolidayAccountId = otherAccount.Id,
+            EarnedDate = new DateOnly(DateTime.Today.Year - 1, 1, 1),
+            EarnedHours = otherAccountHours,
+            EarnedDays = 0m,
+            ExpiryDate = new DateOnly(2099, 12, 31)
+        });
+    }
 
-        var week6Account = new HolidayAccount
+    if (earnings.Count > 0)
+        await _earningRepoStub.SaveEarningsTransaction(earnings);
+
+    return (selectedAccount, otherAccount);
+}
+    
+    private async Task<HolidayAccount> AddAccount(
+        string userId,
+        HolidayType type)
+    {
+        var account = new HolidayAccount
         {
             Id = Guid.NewGuid(),
             UserId = userId,
-            Type = HolidayType.Week6
+            Type = type
         };
 
-        await _accountRepoStub.InsertAsync(week1_5Account);
-        await _accountRepoStub.InsertAsync(week6Account);
+        await _accountRepoStub.InsertAsync(account);
 
-        await _earningRepoStub.SaveEarningsTransaction(
-            new List<HolidayEarning>
-            {
-                new()
-                {
-                    Id = Guid.NewGuid(),
-                    UserId = userId,
-                    HolidayAccountId = week1_5Account.Id,
-                    EarnedDate = new DateOnly(DateTime.Today.Year - 1, 1, 1),
-                    EarnedHours = 40m,
-                    EarnedDays = 0m,
-                    ExpiryDate = new DateOnly(2099, 12, 31)
-                }
-            });
+        return account;
     }
 }
