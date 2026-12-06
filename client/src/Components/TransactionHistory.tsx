@@ -1,9 +1,4 @@
-
-import {
-    type HolidayTransaction, type HolidayTransactionOverviewDto,
-    HolidayTransactionType,
-    HolidayType
-} from "@/api/Api.ts";
+import {type HolidayTransactionOverviewDto, HolidayTransactionType} from "@/api/Api.ts";
 import apiClient from "@/services/ApiClient.ts";
 import {useEffect, useState} from "react";
 
@@ -27,6 +22,8 @@ function getTypeName(type: HolidayTransactionType): string {
             return "PaidOut";
         case HolidayTransactionType.Adjustment:
             return "Adjustment";
+        case HolidayTransactionType.Reserved:
+            return "Reserved";
         default:
             return "Unknown";
     }

@@ -7,7 +7,8 @@ const MyApi = apiClient.api;
 export function ProjectedBalance() {
     const [date, setDate] = useState("");
     const [projectedBalance, setProjectedBalance] =
-        useState<ProjectedBalanceDto | null>(null);    const [loading, setLoading] = useState(false);
+        useState<ProjectedBalanceDto | null>(null);
+    const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
 
     async function handleDateChange(value: string) {
@@ -53,17 +54,40 @@ export function ProjectedBalance() {
 
             {projectedBalance !== null && (
                 <div className="projected-balance-results">
+
                     <p className="projected-balance-total">
-                        Projected balance: {projectedBalance.balanceHours.toFixed(2)} hours
+                        Total projected balance:{" "}
+                        {projectedBalance.balanceHours.toFixed(2)} hours
                         ({(projectedBalance.balanceHours / 7.4).toFixed(2)} days)
                     </p>
+
+                    <div className="projected-account-balances">
+                        <div>
+                            <h4>First five holiday weeks</h4>
+                            <p>
+                                {projectedBalance.week1_5BalanceHours.toFixed(2)} hours
+                                ({(projectedBalance.week1_5BalanceHours / 7.4).toFixed(2)} days)
+                            </p>
+                        </div>
+
+                        <div>
+                            <h4>Sixth holiday week</h4>
+                            <p>
+                                {projectedBalance.week6BalanceHours.toFixed(2)} hours
+                                ({(projectedBalance.week6BalanceHours / 7.4).toFixed(2)} days)
+                            </p>
+                        </div>
+                    </div>
 
                     {projectedBalance.upcomingReservations.length > 0 && (
                         <div className="projected-reservations">
                             <h4>Upcoming approved holidays</h4>
 
                             {projectedBalance.upcomingReservations.map((reservation) => (
-                                <div className="projected-reservation" key={reservation.requestId}>
+                                <div
+                                    className="projected-reservation"
+                                    key={reservation.requestId}
+                                >
                                     <p>
                                         {reservation.startDate} – {reservation.endDate}
                                     </p>

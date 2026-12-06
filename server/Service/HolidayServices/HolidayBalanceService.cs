@@ -173,16 +173,41 @@ public class HolidayBalanceService(
         string userId,
         DateOnly checkpoint)
     {
-        var balance = await GetUserProjectedBalance(
-            userId,
-            checkpoint,
-            excludeRequestTransactions: false);
+        var accounts = await accountRepo.GetUserAccountsAsync(userId);
+        
+        var week1_5Account = accounts.SingleOrDefault(
+            a => a.Type == HolidayType.Week1_5);
+
+        var week6Account = accounts.SingleOrDefault(
+            a => a.Type == HolidayType.Week6);
+
+        decimal week1_5Balance = 0;
+        decimal week6Balance = 0;
+
+        if (week1_5Account != null)
+        {
+            week1_5Balance = await CalculateProjectedBalance(
+                week1_5Account,
+                checkpoint);
+        }
+
+        if (week6Account != null)
+        {
+            week6Balance = await CalculateProjectedBalance(
+                week6Account,
+                checkpoint);
+        }
 
         var reservations = await GetUpcomingReservations(userId, checkpoint);
 
+        week1_5Balance = decimal.Round(week1_5Balance, 2);
+        week6Balance = decimal.Round(week6Balance, 2);
+        
         return new ProjectedBalanceDto
         {
-            BalanceHours = balance,
+            BalanceHours = decimal.Round(week1_5Balance + week6Balance, 2),
+            Week1_5BalanceHours = week1_5Balance,
+            Week6BalanceHours = week6Balance,
             UpcomingReservations = reservations
         };
     }

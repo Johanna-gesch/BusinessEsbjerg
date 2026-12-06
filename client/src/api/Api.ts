@@ -101,6 +101,10 @@ export interface EmployeebalanceDto {
 export interface ProjectedBalanceDto {
   /** @format decimal */
   balanceHours: number;
+  /** @format decimal */
+  week1_5BalanceHours: number;
+  /** @format decimal */
+  week6BalanceHours: number;
   upcomingReservations: UpcomingReservationDto[];
 }
 
