@@ -117,6 +117,7 @@ export interface UpcomingReservationDto {
   endDate: string;
   /** @format decimal */
   reservedHours: number;
+  accountType?: HolidayType | null;
 }
 
 export interface ExpiringHolidayDto {

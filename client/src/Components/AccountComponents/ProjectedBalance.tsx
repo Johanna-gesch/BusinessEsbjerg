@@ -1,5 +1,5 @@
-import { useState } from "react";
-import type { ProjectedBalanceDto } from "@/api/Api.ts";
+import {useState} from "react";
+import {HolidayType, type ProjectedBalanceDto} from "@/api/Api.ts";
 import apiClient from "@/services/ApiClient.ts";
 
 const MyApi = apiClient.api;
@@ -88,6 +88,15 @@ export function ProjectedBalance() {
                                     className="projected-reservation"
                                     key={reservation.requestId}
                                 >
+                                    {reservation.accountType !== null &&
+                                        reservation.accountType !== undefined && (
+                                            <p>
+                                                Account: {reservation.accountType === HolidayType.Week15
+                                                ? "First five holiday weeks"
+                                                : "Sixth holiday week"}
+                                            </p>
+                                        )}
+
                                     <p>
                                         {reservation.startDate} – {reservation.endDate}
                                     </p>

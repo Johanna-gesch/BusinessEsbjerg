@@ -174,12 +174,10 @@ public class HolidayBalanceService(
         DateOnly checkpoint)
     {
         var accounts = await accountRepo.GetUserAccountsAsync(userId);
-        
-        var week1_5Account = accounts.SingleOrDefault(
-            a => a.Type == HolidayType.Week1_5);
 
-        var week6Account = accounts.SingleOrDefault(
-            a => a.Type == HolidayType.Week6);
+        var week1_5Account = accounts.SingleOrDefault(a => a.Type == HolidayType.Week1_5);
+
+        var week6Account = accounts.SingleOrDefault(a => a.Type == HolidayType.Week6);
 
         decimal week1_5Balance = 0;
         decimal week6Balance = 0;
@@ -202,7 +200,7 @@ public class HolidayBalanceService(
 
         week1_5Balance = decimal.Round(week1_5Balance, 2);
         week6Balance = decimal.Round(week6Balance, 2);
-        
+
         return new ProjectedBalanceDto
         {
             BalanceHours = decimal.Round(week1_5Balance + week6Balance, 2),
@@ -258,23 +256,42 @@ public class HolidayBalanceService(
                 continue;
             }
 
-            // Reserved transactions have negative amounts.
-            // Convert the sum into a positive number for display.
-            var reservedHours = requestTransactions
+            // Only consider negative Reserved transactions.
+            var reservedTransactions = requestTransactions
                 .Where(t =>
                     t.TransactionType == HolidayTransactionType.Reserved &&
                     t.AmountHours < 0)
+                .ToList();
+
+            var reservedHours = reservedTransactions
                 .Sum(t => -t.AmountHours);
 
             if (reservedHours <= 0)
                 continue;
+
+            // Show the account type only if all reserved transactions
+            // belong to exactly one distinct account.
+            HolidayType? accountType = null;
+
+            var accountIds = reservedTransactions
+                .Select(t => t.HolidayAccountId)
+                .Distinct()
+                .ToList();
+
+            if (accountIds.Count == 1)
+            {
+                var account = await accountRepo.GetByIdAsync(accountIds[0]);
+
+                accountType = account?.Type;
+            }
 
             upcomingReservations.Add(new UpcomingReservationDto
             {
                 RequestId = request.Id,
                 StartDate = request.StartDate,
                 EndDate = request.EndDate,
-                ReservedHours = reservedHours
+                ReservedHours = reservedHours,
+                AccountType = accountType
             });
         }
 
@@ -344,7 +361,8 @@ public class HolidayBalanceService(
             // FIFO: use the earnings that expire first.
             .OrderBy(x => x.Earning.ExpiryDate)
             .ThenBy(x => x.Earning.EarnedDate)
-            .ToList();;
+            .ToList();
+        ;
 
         var availableBalance = availableEarnings.Sum(x => x.RemainingHours);
 
