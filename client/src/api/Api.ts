@@ -129,6 +129,7 @@ export interface ExpiringHolidayDto {
   remainingDays: number;
   /** @format decimal */
   remainingHours: number;
+  accountType: HolidayType;
 }
 
 export interface ExpiringHolidayReminderForAccountantDto {
@@ -140,6 +141,7 @@ export interface ExpiringHolidayReminderForAccountantDto {
   remainingDays: number;
   /** @format decimal */
   remainingHours: number;
+  accountType: HolidayType;
 }
 
 export interface CalendarDayDTO {

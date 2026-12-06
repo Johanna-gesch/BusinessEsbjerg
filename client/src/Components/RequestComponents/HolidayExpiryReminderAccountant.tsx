@@ -79,7 +79,7 @@ export function HolidayExpiryReminderAccountant() {
         try {
             const result =
                 await MyApi.getAccountsForUser
-                    .accountGetAccountsForUser({ userId });
+                    .accountGetAccountsForUser();
 
             setAccounts(result);
 
@@ -199,6 +199,9 @@ export function HolidayExpiryReminderAccountant() {
                                 <div className="holiday-expiry-copy">
                                     <b>{reminder.userName}</b>
                                     {" – "}
+                                    {reminder.accountType === HolidayType.Week15
+                                        ? "First five holiday weeks"
+                                        : "Sixth holiday week"}
                                     {reminder.remainingDays} days
                                     {" ("}
                                     {reminder.remainingHours} hours)

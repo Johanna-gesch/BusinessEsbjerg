@@ -494,19 +494,20 @@ public class HolidayBalanceService(
                     earning.ExpiryDate,
                     earning.ExpiryDate.AddMonths(-2),
                     decimal.Round(remainingDays, 2),
-                    decimal.Round(remainingHours, 2)
+                    decimal.Round(remainingHours, 2),
+                    account.Type
                 ));
             }
         }
 
         // Combine earnings that share the same expiry date.
         return expiringHolidays
-            .GroupBy(e => e.ExpiryDate)
-            .Select(group => new ExpiringHolidayDto(
-                group.Key,
-                group.Key.AddMonths(-2),
+            .GroupBy(e => new { e.ExpiryDate, e.AccountType })            .Select(group => new ExpiringHolidayDto(
+                group.Key.ExpiryDate,
+                group.Key.ExpiryDate.AddMonths(-2),
                 decimal.Round(group.Sum(e => e.RemainingDays), 2),
-                decimal.Round(group.Sum(e => e.RemainingHours), 2)
+                decimal.Round(group.Sum(e => e.RemainingHours), 2),
+                group.Key.AccountType
             ))
             .OrderBy(e => e.ExpiryDate)
             .ToList();
@@ -635,7 +636,8 @@ public class HolidayBalanceService(
                 user.Username,
                 earning.ExpiryDate,
                 decimal.Round(remainingDays, 2),
-                decimal.Round(remainingHours, 2)
+                decimal.Round(remainingHours, 2),
+                account.Type
             ));
         }
 
@@ -646,14 +648,16 @@ public class HolidayBalanceService(
             {
                 r.UserId,
                 r.UserName,
-                r.ExpiryDate
+                r.ExpiryDate,
+                r.AccountType
             })
             .Select(group => new ExpiringHolidayReminderForAccountantDto(
                 group.Key.UserId,
                 group.Key.UserName,
                 group.Key.ExpiryDate,
                 decimal.Round(group.Sum(r => r.RemainingDays), 2),
-                decimal.Round(group.Sum(r => r.RemainingHours), 2)
+                decimal.Round(group.Sum(r => r.RemainingHours), 2),
+                group.Key.AccountType
             ))
             .OrderBy(r => r.ExpiryDate)
             .ThenBy(r => r.UserName)
