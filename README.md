@@ -107,8 +107,10 @@ created or updated. Although we did not enforce mandatory reviews, we reviewed e
 approximately 95% of cases.
 ### Middle-way
 <img width="878" height="577" alt="Skærmbillede 2026-12-03 103223" src="https://github.com/user-attachments/assets/ff5779e8-bff4-4aee-b354-f286d84fb502" />
+
 ### Done
 <img width="889" height="602" alt="Skærmbillede 2026-12-03 105446" src="https://github.com/user-attachments/assets/819bfa7b-3d15-4158-88c6-4e4048deef46" />
+
 ## Sustainability
 
 ## Further work
