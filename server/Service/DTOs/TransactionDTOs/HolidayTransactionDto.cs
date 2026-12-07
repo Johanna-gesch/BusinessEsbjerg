@@ -12,5 +12,6 @@ public class HolidayTransactionDto
     public DateOnly TransactionDate { get; set; }
     public HolidayTransactionType TransactionType { get; set;}
     public string? Description { get; set; }
+    public DateOnly CreatedAt { get; set; }
     
 }

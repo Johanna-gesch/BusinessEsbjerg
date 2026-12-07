@@ -397,6 +397,7 @@ public class HolidayBalanceService(
                 HolidayEarningId = item.Earning.Id,
                 AmountHours = -hoursFromEarning,
                 TransactionDate = date,
+                CreatedAt = DateOnly.FromDateTime(DateTime.Today),
                 TransactionType = HolidayTransactionType.Reserved,
                 Description = "Holiday request"
             });

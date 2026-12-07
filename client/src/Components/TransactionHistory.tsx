@@ -1,4 +1,4 @@
-import {type HolidayTransactionOverviewDto, HolidayTransactionType} from "@/api/Api.ts";
+import {type HolidayTransactionOverviewDto, HolidayTransactionType, HolidayType} from "@/api/Api.ts";
 import apiClient from "@/services/ApiClient.ts";
 import {useEffect, useState} from "react";
 
@@ -92,7 +92,8 @@ export function TransactionHistory({ userId }: TransactionHistoryProps) {
                 <table className="data-table">
                     <thead>
                     <tr>
-                        <th>Date</th>
+                        <th>Created</th>
+                        <th>Account</th>
                         <th>Type</th>
                         <th>Description</th>
                         <th>Hours</th>
@@ -102,7 +103,14 @@ export function TransactionHistory({ userId }: TransactionHistoryProps) {
                     <tbody>
                     {transactions.map(transaction => (
                         <tr key={transaction.id}>
-                            <td>{formatDate(transaction.transactionDate)}</td>
+                            <td>{formatDate(transaction.createdAt)}</td>
+                            <td>
+                                {transaction.accountType === HolidayType.Week15
+                                    ? "First five holiday weeks"
+                                    : transaction.accountType === HolidayType.Week6
+                                        ? "Sixth holiday week"
+                                        : "—"}
+                            </td>
                             <td>{getTypeName(transaction.transactionType)}</td>
                             <td>{transaction.description ?? ""}</td>
                             <td>{formatHours(transaction.amountHours)}</td>

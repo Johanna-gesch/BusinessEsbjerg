@@ -332,6 +332,7 @@ public class RequestService(
                         HolidayRequestId = request.Id,
                         AmountHours = -transaction.AmountHours,
                         TransactionDate = today,
+                        CreatedAt = DateOnly.FromDateTime(DateTime.Today),
                         TransactionType = HolidayTransactionType.Adjustment,
                         Description =
                             $"Cancellation of holiday request ({request.StartDate:dd-MM-yyyy} to {request.EndDate:dd-MM-yyyy})"
