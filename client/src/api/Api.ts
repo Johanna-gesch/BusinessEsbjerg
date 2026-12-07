@@ -184,6 +184,7 @@ export interface HolidayRequestDto {
   status: HolidayRequestStatus;
   rejectionReason?: string | null;
   cancellationReason?: string | null;
+  accountType?: HolidayType | null;
 }
 
 export interface CreateRequestDto {
