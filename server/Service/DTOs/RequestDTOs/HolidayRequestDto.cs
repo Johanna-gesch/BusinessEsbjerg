@@ -1,3 +1,4 @@
+using Infra.Entities;
 using Infra.Entities.HolidayTracking.Requests;
 
 namespace Service.DTOs.RequestDTOs;
@@ -13,4 +14,5 @@ public class HolidayRequestDto
     public string? RejectionReason { get; set; }
     
     public string? CancellationReason { get; set; }
+    public HolidayType? AccountType { get; set; }
 }

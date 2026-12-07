@@ -101,7 +101,13 @@ export interface EmployeebalanceDto {
 export interface ProjectedBalanceDto {
   /** @format decimal */
   balanceHours: number;
+  /** @format decimal */
+  week1_5BalanceHours: number;
+  /** @format decimal */
+  week6BalanceHours: number;
   upcomingReservations: UpcomingReservationDto[];
+  /** @format decimal */
+  averageDailyHours: number;
 }
 
 export interface UpcomingReservationDto {
@@ -113,6 +119,7 @@ export interface UpcomingReservationDto {
   endDate: string;
   /** @format decimal */
   reservedHours: number;
+  accountType?: HolidayType | null;
 }
 
 export interface ExpiringHolidayDto {
@@ -124,6 +131,7 @@ export interface ExpiringHolidayDto {
   remainingDays: number;
   /** @format decimal */
   remainingHours: number;
+  accountType: HolidayType;
 }
 
 export interface ExpiringHolidayReminderForAccountantDto {
@@ -135,6 +143,7 @@ export interface ExpiringHolidayReminderForAccountantDto {
   remainingDays: number;
   /** @format decimal */
   remainingHours: number;
+  accountType: HolidayType;
 }
 
 export interface CalendarDayDTO {
@@ -175,6 +184,7 @@ export interface HolidayRequestDto {
   status: HolidayRequestStatus;
   rejectionReason?: string | null;
   cancellationReason?: string | null;
+  accountType?: HolidayType | null;
 }
 
 export interface CreateRequestDto {

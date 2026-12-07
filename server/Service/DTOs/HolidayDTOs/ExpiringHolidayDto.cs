@@ -1,8 +1,11 @@
-﻿namespace Service.DTOs.HolidayDTOs;
+﻿using Infra.Entities;
+
+namespace Service.DTOs.HolidayDTOs;
 
 public record ExpiringHolidayDto(
     DateOnly ExpiryDate,
     DateOnly SelectionDeadline,
     decimal RemainingDays,
-    decimal RemainingHours
+    decimal RemainingHours,
+    HolidayType AccountType
 );
