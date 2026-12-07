@@ -200,13 +200,18 @@ public class HolidayBalanceService(
 
         week1_5Balance = decimal.Round(week1_5Balance, 2);
         week6Balance = decimal.Round(week6Balance, 2);
+        
+        var averageDailyHours = await workScheduleService.GetAverageDailyHours(
+            userId,
+            checkpoint);
 
         return new ProjectedBalanceDto
         {
             BalanceHours = decimal.Round(week1_5Balance + week6Balance, 2),
             Week1_5BalanceHours = week1_5Balance,
             Week6BalanceHours = week6Balance,
-            UpcomingReservations = reservations
+            UpcomingReservations = reservations,
+            AverageDailyHours = averageDailyHours
         };
     }
 

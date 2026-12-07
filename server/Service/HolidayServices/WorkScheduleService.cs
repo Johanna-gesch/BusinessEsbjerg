@@ -159,9 +159,6 @@ public class WorkScheduleService (IWorkScheduleRepo repo, IUserRepo userRepo)
         };
     }
     
-    
-    
-    
     /*
      * Retrieves the effective work schedule for a date
      * and calculates the employee's total weekly hours.
@@ -175,5 +172,14 @@ public class WorkScheduleService (IWorkScheduleRepo repo, IUserRepo userRepo)
                + schedule.Wednesday
                + schedule.Thursday
                + schedule.Friday;
+    }
+    
+    public async Task<decimal> GetAverageDailyHours(
+        string userId,
+        DateOnly date)
+    {
+        var weeklyHours = await GetWeeklyHours(userId, date);
+
+        return weeklyHours / 5m;
     }
 }

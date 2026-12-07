@@ -66,7 +66,7 @@ export function ProjectedBalance() {
                             <h4>First five holiday weeks</h4>
                             <p>
                                 {projectedBalance.week1_5BalanceHours.toFixed(2)} hours
-                                ({(projectedBalance.week1_5BalanceHours / 7.4).toFixed(2)} days)
+                                ({(projectedBalance.week1_5BalanceHours / projectedBalance.averageDailyHours).toFixed(2)} days)
                             </p>
                         </div>
 
@@ -74,7 +74,7 @@ export function ProjectedBalance() {
                             <h4>Sixth holiday week</h4>
                             <p>
                                 {projectedBalance.week6BalanceHours.toFixed(2)} hours
-                                ({(projectedBalance.week6BalanceHours / 7.4).toFixed(2)} days)
+                                ({(projectedBalance.week6BalanceHours / projectedBalance.averageDailyHours).toFixed(2)} days)
                             </p>
                         </div>
                     </div>

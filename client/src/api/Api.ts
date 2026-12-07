@@ -106,6 +106,8 @@ export interface ProjectedBalanceDto {
   /** @format decimal */
   week6BalanceHours: number;
   upcomingReservations: UpcomingReservationDto[];
+  /** @format decimal */
+  averageDailyHours: number;
 }
 
 export interface UpcomingReservationDto {
