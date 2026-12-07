@@ -112,7 +112,7 @@ label { color: #4c6577; font-size: 0.88rem; font-weight: 650; }
 .data-table tfoot th { border-top: 1px solid #dfe8ee; border-bottom: 0; color: #345970; font-size: 0.85rem; text-transform: none; letter-spacing: 0; }
 .schedule-table td:last-child, .schedule-table tr:last-child td { color: #365f79; }
 .account-overview > p { margin-bottom: 18px; }
-.account-overview { min-height: 500px; }
+.account-overview.is-loading { min-height: 330px; }
 
 /* Holiday requests */
 .request-panel { min-width: 0; }
@@ -123,9 +123,9 @@ label { color: #4c6577; font-size: 0.88rem; font-weight: 650; }
 .holiday-request-form > div { display: grid; gap: 7px; }
 .holiday-request-form > button { grid-column: 1 / -1; justify-self: start; margin-top: 4px; }
 .holiday-request-form-card > .form-message { margin-top: 14px; }
-.holiday-expiry-reminder.surface-card { min-height: 190px; }
 .accountant-requests { margin-bottom: 20px; }
-.accountant-requests.is-loading { min-height: 100vh; }
+.account-overview { margin-bottom: 20px; }
+.accountant-requests.is-loading { min-height: 500px; }
 
 .table-scroll { overflow-x: auto; border: 1px solid #e7edf1; border-radius: 12px; }
 .table-scroll .data-table th, .table-scroll .data-table td { white-space: nowrap; }
