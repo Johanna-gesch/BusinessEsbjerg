@@ -16,6 +16,7 @@ import {CalendarPage} from "@/FullPages/CalendarPage.tsx";
 import {AccountantPage} from "@/FullPages/AccountantPage.tsx";
 import {RequireRole} from "@/Components/RequireRole.tsx";
 import {UserRole} from "@/api/Api.ts";
+import {TransactionLogs} from "@/FullPages/TransactionLogs.tsx";
 
 const router = createBrowserRouter([
     {
@@ -50,6 +51,14 @@ const router = createBrowserRouter([
         element: (
             <RequireRole roles={[UserRole.Accountant]}>
                 <AccountantPage />
+            </RequireRole>
+        )
+    },
+    {
+        path: "/transactions",
+        element: (
+            <RequireRole roles={[UserRole.User, UserRole.Admin]}>
+                <TransactionLogs />
             </RequireRole>
         )
     }
