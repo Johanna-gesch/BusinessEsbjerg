@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import {useCallback, useEffect, useState} from "react";
 import {
     HolidayType,
     type HolidayAccount,
@@ -7,6 +7,30 @@ import {
 import apiClient from "@/services/ApiClient.ts";
 
 const MyApi = apiClient.api;
+
+// Checks if today is inside one of the periods where reminders are shown.
+function isWithinExpiryPeriod(): boolean {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const year = today.getFullYear();
+
+    const isLeapYear =
+        year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+
+    // October 31 – December 31.
+    const decemberStart = new Date(year, 9, 31);
+    const decemberEnd = new Date(year, 11, 31);
+
+    // February 28/29 – April 30.
+    const aprilStart = new Date(year, 1, isLeapYear ? 29 : 28);
+    const aprilEnd = new Date(year, 3, 30);
+
+    return (
+        (today >= decemberStart && today <= decemberEnd) ||
+        (today >= aprilStart && today <= aprilEnd)
+    );
+}
 
 export function HolidayExpiryReminderAccountant() {
     const [expiryReminders, setExpiryReminders] =
@@ -45,27 +69,7 @@ export function HolidayExpiryReminderAccountant() {
     }, []);
 
     useEffect(() => {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-
-        const year = today.getFullYear();
-
-        const isLeapYear =
-            year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
-
-        // October 31 – December 31.
-        const decemberStart = new Date(year, 9, 31);
-        const decemberEnd = new Date(year, 11, 31);
-
-        // February 28/29 – April 30.
-        const aprilStart = new Date(year, 1, isLeapYear ? 29 : 28);
-        const aprilEnd = new Date(year, 3, 30);
-
-        const isWithinExpiryPeriod =
-            (today >= decemberStart && today <= decemberEnd) ||
-            (today >= aprilStart && today <= aprilEnd);
-
-        if (isWithinExpiryPeriod) {
+        if (isWithinExpiryPeriod()) {
             void fetchExpiryReminders();
         }
     }, [fetchExpiryReminders]);
@@ -154,8 +158,8 @@ export function HolidayExpiryReminderAccountant() {
         try {
             await apiClient.api.createHolidayForUser
                 .requestCreateHolidayForUser(
-                    { userId: selectedReminder.userId },
-                    { holidayAccountId, startDate, endDate }
+                    {userId: selectedReminder.userId},
+                    {holidayAccountId, startDate, endDate}
                 );
 
             setSelectedReminder(null);
@@ -178,7 +182,8 @@ export function HolidayExpiryReminderAccountant() {
     }
 
     return (
-        <section className={`holiday-expiry-reminder${isLoadingReminders || expiryReminders.length > 0 || successMessage ? " surface-card" : ""}`}>
+        <section
+            className={`holiday-expiry-reminder${isLoadingReminders || expiryReminders.length > 0 || successMessage ? " surface-card" : ""}${isLoadingReminders ? " is-loading" : ""}`}>
             {isLoadingReminders ? (
                 <p className="empty-state">Loading holiday expiry reminders...</p>
             ) : expiryReminders.length > 0 ? (

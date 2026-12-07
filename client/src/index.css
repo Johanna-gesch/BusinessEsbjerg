@@ -302,6 +302,7 @@ button:disabled { cursor: not-allowed; opacity: 0.5; box-shadow: none; }
 .data-table td.expiry-date { color: #a33f49; font-weight: 750; }
 .expiry-heading { color: #a33f49; }
 .holiday-expiry-reminder.surface-card { margin-bottom: 20px; }
+.holiday-expiry-reminder.is-loading { min-height: 200px; }
 .holiday-expiry-reminder > .expiry-heading { margin-bottom: 12px; }
 .holiday-expiry-reminder > p { margin-bottom: 16px; }
 .holiday-expiry-list { display: grid; gap: 10px; }
