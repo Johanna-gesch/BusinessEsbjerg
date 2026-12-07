@@ -105,14 +105,14 @@ label { color: #4c6577; font-size: 0.88rem; font-weight: 650; }
 
 /* Tables */
 .data-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
-.data-table th { padding: 12px 13px; border-bottom: 1px solid #dfe8ee; color: #6a8191; font-size: 0.75rem; font-weight: 750; letter-spacing: 0.06em; text-align: left; text-transform: uppercase; white-space: nowrap; }
 .data-table td { padding: 13px; border-bottom: 1px solid #edf1f4; color: #435c6e; }
+.data-table th { padding: 12px 13px; border-bottom: 1px solid #dfe8ee; color: var(--muted); font-size: 0.75rem; font-weight: 750; letter-spacing: 0.06em; text-align: left; text-transform: uppercase; white-space: nowrap; }
 .data-table tbody tr:last-child td { border-bottom: 0; }
 .data-table tbody tr:hover { background: #f8fbfd; }
 .data-table tfoot th { border-top: 1px solid #dfe8ee; border-bottom: 0; color: #345970; font-size: 0.85rem; text-transform: none; letter-spacing: 0; }
 .schedule-table td:last-child, .schedule-table tr:last-child td { color: #365f79; }
 .account-overview > p { margin-bottom: 18px; }
-.account-overview { min-height: 500px; }
+.account-overview.is-loading { min-height: 330px; }
 
 /* Holiday requests */
 .request-panel { min-width: 0; }
@@ -123,9 +123,9 @@ label { color: #4c6577; font-size: 0.88rem; font-weight: 650; }
 .holiday-request-form > div { display: grid; gap: 7px; }
 .holiday-request-form > button { grid-column: 1 / -1; justify-self: start; margin-top: 4px; }
 .holiday-request-form-card > .form-message { margin-top: 14px; }
-.holiday-expiry-reminder.surface-card { min-height: 190px; }
 .accountant-requests { margin-bottom: 20px; }
-.accountant-requests.is-loading { min-height: 100vh; }
+.account-overview { margin-bottom: 20px; }
+.accountant-requests.is-loading { min-height: 500px; }
 
 .table-scroll { overflow-x: auto; border: 1px solid #e7edf1; border-radius: 12px; }
 .table-scroll .data-table th, .table-scroll .data-table td { white-space: nowrap; }
@@ -302,6 +302,7 @@ button:disabled { cursor: not-allowed; opacity: 0.5; box-shadow: none; }
 .data-table td.expiry-date { color: #a33f49; font-weight: 750; }
 .expiry-heading { color: #a33f49; }
 .holiday-expiry-reminder.surface-card { margin-bottom: 20px; }
+.holiday-expiry-reminder.is-loading { min-height: 200px; }
 .holiday-expiry-reminder > .expiry-heading { margin-bottom: 12px; }
 .holiday-expiry-reminder > p { margin-bottom: 16px; }
 .holiday-expiry-list { display: grid; gap: 10px; }

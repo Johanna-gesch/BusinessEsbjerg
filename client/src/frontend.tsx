@@ -41,9 +41,7 @@ const router = createBrowserRouter([
     {
         path: "/sharedcalendar",
         element: (
-            <RequireRole roles={[UserRole.User, UserRole.Admin]}>
                 <CalendarPage />
-            </RequireRole>
         )
     },
     {

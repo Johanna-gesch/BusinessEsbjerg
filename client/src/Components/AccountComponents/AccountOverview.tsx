@@ -41,7 +41,7 @@ export function AccountOverview(){
     const totalWeek6 = employees.reduce((sum, e) => sum + e.week6Hours, 0);
 
     return (
-        <section className="surface-card account-overview">
+        <section className={`surface-card account-overview${loading ? " is-loading" : ""}`}>
             <div className="section-heading">
                 <div>
                     <p className="eyebrow">Team balances</p>

@@ -29,11 +29,11 @@ export function CalendarPage() {
                 </button>
             </header>
 
-            <SharedCalendar />
-
             <ProjectedBalance />
 
             {!isAccountant && <HolidayRequestForm />}
+
+            <SharedCalendar />
         </main>
     )
 }
