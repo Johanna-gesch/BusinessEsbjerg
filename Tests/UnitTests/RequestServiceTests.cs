@@ -621,7 +621,8 @@ public class RequestServiceTests
             HolidayRequestId = request.Id,
             AmountHours = -10m,
             TransactionType = HolidayTransactionType.Reserved,
-            TransactionDate = DateOnly.FromDateTime(DateTime.UtcNow)
+            TransactionDate = DateOnly.FromDateTime(DateTime.UtcNow),
+            CreatedAt = DateOnly.FromDateTime(DateTime.UtcNow)
         });
 
         // Act

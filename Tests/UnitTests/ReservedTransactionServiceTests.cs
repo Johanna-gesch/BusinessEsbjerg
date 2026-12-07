@@ -44,6 +44,7 @@ public class ReservedTransactionServiceTests
             HolidayRequestId = requestId,
             AmountHours = -37m,
             TransactionDate = transactionDate,
+            CreatedAt = transactionDate,
             TransactionType = HolidayTransactionType.Reserved,
             Description = "Holiday request"
         };

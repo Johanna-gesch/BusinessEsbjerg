@@ -86,6 +86,7 @@ public class HolidayBalanceServiceTests
             HolidayAccountId = _accountId,
             HolidayEarningId = _earningId,
             AmountHours = -10,
+            CreatedAt = _today,
             TransactionDate = futureDate,
             TransactionType = HolidayTransactionType.Reserved
         });
@@ -163,6 +164,7 @@ public class HolidayBalanceServiceTests
             HolidayEarningId = _earningId,
             AmountHours = -10,
             TransactionDate = holidayStartDate,
+            CreatedAt = _today,
             TransactionType = HolidayTransactionType.Reserved
         };
 
