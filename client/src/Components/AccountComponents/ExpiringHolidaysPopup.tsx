@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import apiClient from "@/services/ApiClient.ts";
-import type { ExpiringHolidayDto } from "@/api/Api.ts";
+import {HolidayType, type ExpiringHolidayDto } from "@/api/Api.ts";
 
 export function ExpiringHolidaysPopup() {
     const [holidays, setHolidays] = useState<ExpiringHolidayDto[]>([]);
@@ -71,6 +71,13 @@ export function ExpiringHolidaysPopup() {
                                 {formatDate(holiday.expiryDate)}
                             </span>
                         </h3>
+
+                        <p>
+                            Account:{" "}
+                            {holiday.accountType === HolidayType.Week15
+                                ? "First five holiday weeks"
+                                : "Sixth holiday week"}
+                        </p>
 
                         <p>
                             Remaining holiday: {holiday.remainingDays} days

@@ -282,6 +282,10 @@ button:disabled { cursor: not-allowed; opacity: 0.5; box-shadow: none; }
 .transfer-request-form .transfer-hours-summary { margin: 0; color: #496578; font-size: 0.9rem; font-weight: 650; }
 .transfer-request-form button { justify-self: start; }
 
+.projected-account-balances {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));gap: 13px;margin-top: 16px;}
+.projected-account-balances > div {min-width: 0;padding: 17px;border: 1px solid #e0ebf1; border-radius: 14px; background: rgba(255, 255, 255, 0.9);}
+.projected-account-balances h4 {margin: 0 0 12px; color: #45667b; font-size: 0.95rem;}
+.projected-account-balances p {margin: 0;color: #496578;font-size: 0.9rem;font-weight: 700;}
 .projected-balance { display: grid; gap: 11px; margin-top: 20px; }
 .projected-balance h2 { margin-bottom: 2px; }
 .projected-balance label { margin-bottom: -5px; }
@@ -385,4 +389,7 @@ button:disabled { cursor: not-allowed; opacity: 0.5; box-shadow: none; }
     .holiday-expiry-item > button { align-self: flex-start; }
     .modal-actions > button { flex: 1; }
     .schedule-holiday-modal { padding: 22px; }
+    .projected-account-balances {
+        grid-template-columns: 1fr;
+    }
 }

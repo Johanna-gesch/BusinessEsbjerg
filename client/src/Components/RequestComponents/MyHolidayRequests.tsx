@@ -1,9 +1,5 @@
-
-import { useEffect, useState } from "react";
-import {
-    type HolidayRequestDto,
-    HolidayRequestStatus, type TransferRequestDto,
-} from "@/api/Api.ts";
+import {useEffect, useState} from "react";
+import {type HolidayRequestDto, HolidayRequestStatus, HolidayType, type TransferRequestDto,} from "@/api/Api.ts";
 import apiClient from "@/services/ApiClient.ts";
 
 const MyApi = apiClient.api;
@@ -121,6 +117,7 @@ export function MyHolidayRequests() {
                     <table className="data-table holiday-request-table">
                         <thead>
                         <tr>
+                            <th>Account</th>
                             <th>Start date</th>
                             <th>End date</th>
                             <th>Submitted</th>
@@ -133,6 +130,17 @@ export function MyHolidayRequests() {
                         <tbody>
                         {requests.map((request) => (
                             <tr key={request.id}>
+                                <td>
+                                    {request.accountType !== null &&
+                                        request.accountType !== undefined && (
+                                            <p>
+                                                {request.accountType === HolidayType.Week15
+                                                ? "First five holiday weeks"
+                                                : "Sixth holiday week"
+                                            }
+                                            </p>
+                                        )}
+                                </td>
                                 <td>{request.startDate}</td>
                                 <td>{request.endDate}</td>
                                 <td>

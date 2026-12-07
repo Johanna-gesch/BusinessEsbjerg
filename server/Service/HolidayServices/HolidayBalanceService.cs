@@ -173,17 +173,45 @@ public class HolidayBalanceService(
         string userId,
         DateOnly checkpoint)
     {
-        var balance = await GetUserProjectedBalance(
-            userId,
-            checkpoint,
-            excludeRequestTransactions: false);
+        var accounts = await accountRepo.GetUserAccountsAsync(userId);
+
+        var week1_5Account = accounts.SingleOrDefault(a => a.Type == HolidayType.Week1_5);
+
+        var week6Account = accounts.SingleOrDefault(a => a.Type == HolidayType.Week6);
+
+        decimal week1_5Balance = 0;
+        decimal week6Balance = 0;
+
+        if (week1_5Account != null)
+        {
+            week1_5Balance = await CalculateProjectedBalance(
+                week1_5Account,
+                checkpoint);
+        }
+
+        if (week6Account != null)
+        {
+            week6Balance = await CalculateProjectedBalance(
+                week6Account,
+                checkpoint);
+        }
 
         var reservations = await GetUpcomingReservations(userId, checkpoint);
 
+        week1_5Balance = decimal.Round(week1_5Balance, 2);
+        week6Balance = decimal.Round(week6Balance, 2);
+        
+        var averageDailyHours = await workScheduleService.GetAverageDailyHours(
+            userId,
+            checkpoint);
+
         return new ProjectedBalanceDto
         {
-            BalanceHours = balance,
-            UpcomingReservations = reservations
+            BalanceHours = decimal.Round(week1_5Balance + week6Balance, 2),
+            Week1_5BalanceHours = week1_5Balance,
+            Week6BalanceHours = week6Balance,
+            UpcomingReservations = reservations,
+            AverageDailyHours = averageDailyHours
         };
     }
 
@@ -233,23 +261,42 @@ public class HolidayBalanceService(
                 continue;
             }
 
-            // Reserved transactions have negative amounts.
-            // Convert the sum into a positive number for display.
-            var reservedHours = requestTransactions
+            // Only consider negative Reserved transactions.
+            var reservedTransactions = requestTransactions
                 .Where(t =>
                     t.TransactionType == HolidayTransactionType.Reserved &&
                     t.AmountHours < 0)
+                .ToList();
+
+            var reservedHours = reservedTransactions
                 .Sum(t => -t.AmountHours);
 
             if (reservedHours <= 0)
                 continue;
+
+            // Show the account type only if all reserved transactions
+            // belong to exactly one distinct account.
+            HolidayType? accountType = null;
+
+            var accountIds = reservedTransactions
+                .Select(t => t.HolidayAccountId)
+                .Distinct()
+                .ToList();
+
+            if (accountIds.Count == 1)
+            {
+                var account = await accountRepo.GetByIdAsync(accountIds[0]);
+
+                accountType = account?.Type;
+            }
 
             upcomingReservations.Add(new UpcomingReservationDto
             {
                 RequestId = request.Id,
                 StartDate = request.StartDate,
                 EndDate = request.EndDate,
-                ReservedHours = reservedHours
+                ReservedHours = reservedHours,
+                AccountType = accountType
             });
         }
 
@@ -319,7 +366,8 @@ public class HolidayBalanceService(
             // FIFO: use the earnings that expire first.
             .OrderBy(x => x.Earning.ExpiryDate)
             .ThenBy(x => x.Earning.EarnedDate)
-            .ToList();;
+            .ToList();
+        ;
 
         var availableBalance = availableEarnings.Sum(x => x.RemainingHours);
 
@@ -451,19 +499,20 @@ public class HolidayBalanceService(
                     earning.ExpiryDate,
                     earning.ExpiryDate.AddMonths(-2),
                     decimal.Round(remainingDays, 2),
-                    decimal.Round(remainingHours, 2)
+                    decimal.Round(remainingHours, 2),
+                    account.Type
                 ));
             }
         }
 
         // Combine earnings that share the same expiry date.
         return expiringHolidays
-            .GroupBy(e => e.ExpiryDate)
-            .Select(group => new ExpiringHolidayDto(
-                group.Key,
-                group.Key.AddMonths(-2),
+            .GroupBy(e => new { e.ExpiryDate, e.AccountType })            .Select(group => new ExpiringHolidayDto(
+                group.Key.ExpiryDate,
+                group.Key.ExpiryDate.AddMonths(-2),
                 decimal.Round(group.Sum(e => e.RemainingDays), 2),
-                decimal.Round(group.Sum(e => e.RemainingHours), 2)
+                decimal.Round(group.Sum(e => e.RemainingHours), 2),
+                group.Key.AccountType
             ))
             .OrderBy(e => e.ExpiryDate)
             .ToList();
@@ -592,7 +641,8 @@ public class HolidayBalanceService(
                 user.Username,
                 earning.ExpiryDate,
                 decimal.Round(remainingDays, 2),
-                decimal.Round(remainingHours, 2)
+                decimal.Round(remainingHours, 2),
+                account.Type
             ));
         }
 
@@ -603,14 +653,16 @@ public class HolidayBalanceService(
             {
                 r.UserId,
                 r.UserName,
-                r.ExpiryDate
+                r.ExpiryDate,
+                r.AccountType
             })
             .Select(group => new ExpiringHolidayReminderForAccountantDto(
                 group.Key.UserId,
                 group.Key.UserName,
                 group.Key.ExpiryDate,
                 decimal.Round(group.Sum(r => r.RemainingDays), 2),
-                decimal.Round(group.Sum(r => r.RemainingHours), 2)
+                decimal.Round(group.Sum(r => r.RemainingHours), 2),
+                group.Key.AccountType
             ))
             .OrderBy(r => r.ExpiryDate)
             .ThenBy(r => r.UserName)

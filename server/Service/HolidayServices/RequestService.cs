@@ -1,4 +1,5 @@
 ﻿using Infra;
+using Infra.Entities;
 using Infra.Entities.HolidayTracking.Requests;
 using Infra.Entities.HolidayTracking.Transactions;
 using Infra.Repositories.Interfaces;
@@ -17,7 +18,7 @@ public class RequestService(
     IUnitOfWork unitOfWork)
 {
     private const int MaxRejectionReasonLength = 255;
-    
+
     public async Task<List<HolidayRequestDto>> GetAllRequests()
     {
         var requests = await repo.GetAll();
@@ -41,7 +42,53 @@ public class RequestService(
         var user = await userRepo.GetById(userId);
         var requests = await repo.GetByUserId(userId);
 
-        return requests.Select(r => ToDto(r, user?.Username ?? "Unknown")).ToList();
+        if (requests.Count == 0)
+            return new List<HolidayRequestDto>();
+
+        var requestIds = requests.Select(r => r.Id).ToList();
+
+        var transactions = await transactionRepo.GetByRequestIds(requestIds);
+
+        var transactionsByRequest = transactions
+            .Where(t => t.HolidayRequestId.HasValue)
+            .GroupBy(t => t.HolidayRequestId!.Value)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var result = new List<HolidayRequestDto>();
+
+        foreach (var request in requests)
+        {
+            HolidayType? accountType = null;
+
+            if (transactionsByRequest.TryGetValue(request.Id, out var requestTransactions))
+            {
+                var accountIds = requestTransactions
+                    .Select(t => t.HolidayAccountId)
+                    .Distinct()
+                    .ToList();
+
+                if (accountIds.Count == 1)
+                {
+                    var account = await accountRepo.GetByIdAsync(accountIds[0]);
+                    accountType = account?.Type;
+                }
+            }
+
+            result.Add(new HolidayRequestDto
+            {
+                Id = request.Id,
+                UserName = user?.Username ?? "Unknown",
+                CreatedAt = request.CreatedAt,
+                StartDate = request.StartDate,
+                EndDate = request.EndDate,
+                Status = request.Status,
+                RejectionReason = request.RejectionReason,
+                CancellationReason = request.CancellationReason,
+                AccountType = accountType
+            });
+        }
+
+        return result;
     }
 
     public async Task<HolidayRequest> GetById(Guid id)
@@ -70,7 +117,7 @@ public class RequestService(
         if (account is null || account.UserId != userId)
             throw new ValidationException(
                 "The selected holiday account does not belong to this user.");
-        
+
         if (await IsOverlapAsync(userId, dto.StartDate, dto.EndDate))
             throw new ValidationException(
                 "There is overlap with another one of your requests.");
@@ -89,7 +136,7 @@ public class RequestService(
 
         await repo.Insert(request);
     }
-    
+
     private static HolidayRequestDto ToDto(HolidayRequest request, string username) => new()
     {
         Id = request.Id,
@@ -227,7 +274,7 @@ public class RequestService(
                 transaction.Description =
                     $"Holiday request ({request.StartDate:dd-MM-yyyy} to {request.EndDate:dd-MM-yyyy})";
             }
-            
+
             if (transactions.Count > 0)
             {
                 await transactionRepo.InsertMany(transactions);
@@ -251,7 +298,7 @@ public class RequestService(
     {
         if (string.IsNullOrWhiteSpace(userId))
             throw new ValidationException("User id is required.");
-        
+
         var request = await GetById(requestId);
 
         if (request.UserId != userId)
@@ -345,7 +392,7 @@ public class RequestService(
             var checkpoint = new DateOnly(year, 8, 31);
 
             var holidayYearStart = new DateOnly(year - 1, 9, 1);
-            
+
             var publicHolidays = await calendarDayService.GetHolidayDates(
                 holidayYearStart,
                 checkpoint);
@@ -407,7 +454,7 @@ public class RequestService(
             }
         }
     }
-    
+
     public async Task CreateHolidayForUserAsync(
         CreateRequestDto dto,
         string userId,
@@ -427,7 +474,7 @@ public class RequestService(
 
         if (user == null)
             throw new NotFoundException("The employee was not found.");
-        
+
         if (dto.HolidayAccountId == Guid.Empty)
             throw new ValidationException("Holiday account is required.");
 
@@ -466,5 +513,4 @@ public class RequestService(
             insertRequest: true,
             existingRequests: existingRequests);
     }
-    
 }
