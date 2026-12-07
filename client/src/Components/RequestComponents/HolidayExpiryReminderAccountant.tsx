@@ -36,7 +36,7 @@ export function HolidayExpiryReminderAccountant() {
     const [expiryReminders, setExpiryReminders] =
         useState<ExpiringHolidayReminderForAccountantDto[]>([]);
 
-    const [isLoadingReminders, setIsLoadingReminders] = useState(false);
+    const [isLoadingReminders, setIsLoadingReminders] = useState(isWithinExpiryPeriod);
     const [selectedReminder, setSelectedReminder] =
         useState<ExpiringHolidayReminderForAccountantDto | null>(null);
 
