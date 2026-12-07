@@ -1,4 +1,5 @@
 ﻿using Infra;
+using Infra.Entities;
 using Infra.Entities.HolidayTracking.Transactions;
 using Infra.Repositories.Interfaces;
 using Service.DTOs.TransactionDTOs;
@@ -9,7 +10,7 @@ namespace Service.HolidayServices;
  * This service class retrieves the history of earned, used, transferred, and adjusted hours.
  */
 public class TransactionService(
-    ITransactionRepo transactionRepo, 
+    ITransactionRepo transactionRepo,
     IAccountRepo accountRepo)
 {
     // Retrieves the account's transactions and converts each database entity
@@ -23,7 +24,7 @@ public class TransactionService(
         return transactions.Select(ToDto).ToList();
     }
 
-    
+
     public async Task<List<HolidayTransactionOverviewDto>> GetUserHistory(string userId)
     {
         if (string.IsNullOrWhiteSpace(userId))
@@ -48,17 +49,37 @@ public class TransactionService(
                 t.HolidayRequestId != null)
             .GroupBy(t => t.HolidayRequestId);
 
+        var accountTypes = accounts.ToDictionary(
+            a => a.Id,
+            a => a.Type);
+
         foreach (var group in groupedTransactions)
         {
-            var firstTransaction = group.First();
+            var groupTransactions = group.ToList();
+            var firstTransaction = groupTransactions.First();
+
+            var accountIds = groupTransactions
+                .Select(t => t.HolidayAccountId)
+                .Distinct()
+                .ToList();
+
+            HolidayType? accountType = null;
+
+            if (accountIds.Count == 1 &&
+                accountTypes.TryGetValue(accountIds[0], out var type))
+            {
+                accountType = type;
+            }
 
             overview.Add(new HolidayTransactionOverviewDto
             {
                 Id = group.Key!.Value,
                 TransactionDate = firstTransaction.TransactionDate,
+                CreatedAt = groupTransactions.Min(t => t.CreatedAt),
                 TransactionType = HolidayTransactionType.Used,
                 Description = firstTransaction.Description,
-                AmountHours = group.Sum(t => t.AmountHours)
+                AmountHours = group.Sum(t => t.AmountHours),
+                AccountType = accountType
             });
         }
 
@@ -73,9 +94,14 @@ public class TransactionService(
             {
                 Id = t.Id,
                 TransactionDate = t.TransactionDate,
+                CreatedAt = t.CreatedAt,
                 TransactionType = t.TransactionType,
                 Description = t.Description,
-                AmountHours = t.AmountHours
+                AmountHours = t.AmountHours,
+                AccountType = accountTypes.TryGetValue(
+                    t.HolidayAccountId, out var type)
+                    ? type
+                    : null
             }));
 
         return overview
@@ -101,7 +127,7 @@ public class TransactionService(
                 if (dto.AmountHours < 0)
                     throw new ValidationException("Earned and TransferredIn must be positive");
                 break;
-            
+
             case HolidayTransactionType.Used:
             case HolidayTransactionType.TransferredOut:
             case HolidayTransactionType.PaidOut:
@@ -117,7 +143,7 @@ public class TransactionService(
 
         if (await accountRepo.GetByIdAsync(dto.HolidayAccountId) is null)
             throw new NotFoundException("Holiday account not found");
-        
+
         // Map the validated request DTO to the entity that is stored in the database.
         var entity = new HolidayTransaction
         {
@@ -126,19 +152,20 @@ public class TransactionService(
             HolidayEarningId = dto.HolidayEarningId,
             AmountHours = dto.AmountHours,
             TransactionDate = dto.TransactionDate,
+            CreatedAt = DateOnly.FromDateTime(DateTime.Today),
             TransactionType = dto.TransactionType,
             Description = dto.Description
         };
-        
+
         await transactionRepo.Insert(entity);
-        
+
         // Return a DTO instead of exposing the database entity to the caller.
-        return ToDto (entity);
+        return ToDto(entity);
     }
 
     // Converts a database entity into the response DTO.
     // This keeps the persistence model separate from the data returned to the caller.
-    private static HolidayTransactionDto ToDto (HolidayTransaction t) => new()
+    private static HolidayTransactionDto ToDto(HolidayTransaction t) => new()
     {
         Id = t.Id,
         HolidayAccountId = t.HolidayAccountId,
@@ -146,6 +173,7 @@ public class TransactionService(
         HolidayRequestId = t.HolidayRequestId,
         AmountHours = t.AmountHours,
         TransactionDate = t.TransactionDate,
+        CreatedAt = t.CreatedAt,
         TransactionType = t.TransactionType,
         Description = t.Description
     };

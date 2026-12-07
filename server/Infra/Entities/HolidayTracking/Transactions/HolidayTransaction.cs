@@ -13,4 +13,5 @@ public class HolidayTransaction
     [Column] public DateOnly TransactionDate { get; set; }
     [Column] public HolidayTransactionType TransactionType { get; set; }
     [Column] public string? Description { get; set; }
+    [Column] public DateOnly CreatedAt { get; set; }
 }

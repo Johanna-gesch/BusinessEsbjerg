@@ -85,6 +85,8 @@ export interface HolidayTransaction {
   transactionDate: string;
   transactionType: HolidayTransactionType;
   description?: string | null;
+  /** @format date */
+  createdAt: string;
 }
 
 export interface EmployeebalanceDto {
@@ -223,6 +225,8 @@ export interface HolidayTransactionDto {
   transactionDate: string;
   transactionType: HolidayTransactionType;
   description?: string | null;
+  /** @format date */
+  createdAt: string;
 }
 
 export interface CreateHolidayTransactionDto {
@@ -243,10 +247,13 @@ export interface HolidayTransactionOverviewDto {
   id: string;
   /** @format date */
   transactionDate: string;
+  /** @format date */
+  createdAt: string;
   transactionType: HolidayTransactionType;
   description?: string | null;
   /** @format decimal */
   amountHours: number;
+  accountType?: HolidayType | null;
 }
 
 export interface TransferOptionDto {
