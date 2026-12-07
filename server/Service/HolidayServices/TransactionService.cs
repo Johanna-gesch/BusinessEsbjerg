@@ -45,9 +45,10 @@ public class TransactionService(
         // Group used transactions belonging to the same holiday request.
         var groupedTransactions = transactions
             .Where(t =>
-                t.TransactionType == HolidayTransactionType.Used &&
+                (t.TransactionType == HolidayTransactionType.Used ||
+                t.TransactionType == HolidayTransactionType.Reserved) &&
                 t.HolidayRequestId != null)
-            .GroupBy(t => t.HolidayRequestId);
+            .GroupBy(t => new { t.HolidayRequestId, t.TransactionType});
 
         var accountTypes = accounts.ToDictionary(
             a => a.Id,
@@ -73,7 +74,7 @@ public class TransactionService(
 
             overview.Add(new HolidayTransactionOverviewDto
             {
-                Id = group.Key!.Value,
+                Id = group.Key.HolidayRequestId!.Value,
                 TransactionDate = firstTransaction.TransactionDate,
                 CreatedAt = groupTransactions.Min(t => t.CreatedAt),
                 TransactionType = HolidayTransactionType.Used,
@@ -83,10 +84,12 @@ public class TransactionService(
             });
         }
 
-        // Keep transactions that don't belong to a holiday request separate.
+        // Keep transactions separate if they aren't Used or Reserved,
+        // or if they don't belong to a holiday request.
         var individualTransactions = transactions
             .Where(t =>
-                t.TransactionType != HolidayTransactionType.Used ||
+                (t.TransactionType != HolidayTransactionType.Used &&
+                 t.TransactionType != HolidayTransactionType.Reserved) ||
                 t.HolidayRequestId == null);
 
         overview.AddRange(individualTransactions.Select(t =>

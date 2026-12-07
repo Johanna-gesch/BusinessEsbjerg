@@ -4,8 +4,9 @@ using Infra.Entities.HolidayTracking.Transactions;
 namespace Service.DTOs.TransactionDTOs;
 
 /**
- * This DTO leaves out account and earning ID, since a combined
- * transaction can involve multiple earnings and accounts.
+ * This DTO represents the simplified transaction history shown to an employee.
+ * Multiple Used transactions belonging to the same holiday request are grouped
+ * into one entry.
  */
 public class HolidayTransactionOverviewDto
 {
