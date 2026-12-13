@@ -163,6 +163,7 @@ everything was adjusted and written to our own liking.
 ## Lighthouse sustanability before and after
 
 <img width="759" height="783" alt="4c7dfd6d-1a4c-4447-b691-4448d2e02e24" src="https://github.com/user-attachments/assets/2648e509-1752-4020-b461-05f8cc6c3778" />
+
 Lighthouse on /accountant before.
 This shows that loading and rendering are fast. The main problem is Cumulative Layout Shift (CLS). The tables on the page load their data one after another, so boxes appear and push the content below them down. This makes the browser re-calculate the layout multiple times, which waste a lot of processing power on the user's device
 
