@@ -19,6 +19,7 @@ public class EarningsBackgroundService(
         {
             try
             {
+                await Task.Delay(TimeSpan.FromDays(1), stoppingToken);
                 using var scope = scopeFactory.CreateScope();
 
                 var earningService = scope.ServiceProvider
