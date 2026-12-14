@@ -11,9 +11,17 @@ public class TransactionController (TransactionService service) : ControllerBase
 {
     [Authorize]
     [HttpGet(nameof(GetTransactionHistory))]
-    public async Task<ActionResult<List<HolidayTransactionDto>>> GetTransactionHistory(Guid accountId)
+    public async Task<ActionResult<List<HolidayTransactionDto>>> GetTransactionHistory(
+        Guid accountId)
     {
-        return await service.GetHistory(accountId);
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrWhiteSpace(userId))
+            return Unauthorized();
+
+        var history = await service.GetHistory(accountId, userId);
+
+        return Ok(history);
     }
 
     [Authorize(Policy = "Admin")]

@@ -17,17 +17,33 @@ public class UserController(UserService service, IAuthenticationService authenti
     {
         await service.Insert(dto);
     }
-
+    
     [HttpGet(nameof(GetUsers))]
-    public async Task<List<User>> GetUsers()
+    public async Task<List<UserResponseDto>> GetUsers()
     {
-        return await service.GetAll();
+        var users = await service.GetAll();
+        
+        return users.Select(user => new UserResponseDto
+        {
+            UserId = user.UserId,
+            Username = user.Username,
+            Role = user.Role,
+            IsActive = user.IsActive
+        }).ToList();
     }
 
     [HttpGet(nameof(GetUserById))]
-    public async Task<User> GetUserById(string id)
+    public async Task<UserResponseDto> GetUserById(string id)
     {
-        return await service.GetById(id);
+        var user = await service.GetById(id);
+        
+        return new UserResponseDto
+        {
+            UserId = user.UserId,
+            Username = user.Username,
+            Role = user.Role,
+            IsActive = user.IsActive
+        };
     }
 
     [Authorize(Roles = "Admin")]

@@ -42,11 +42,16 @@ public class AccountIntegrationTests
             // Arrange
             await _helpers.AuthorizeAsAdmin();
 
-            var (userId, username, accounts) = await _helpers.CreateUserWithAccounts();
+            var (userId, username, accounts) =
+                await _helpers.CreateUserWithAccounts();
 
             createdUserId = userId;
 
-            var createdAccount = accounts.Single(a => a.Type == HolidayType.Week1_5);
+            // Log in as the owner of the account
+            await _helpers.AuthorizeAsUser(username, "TestPassword123");
+
+            var createdAccount = accounts.Single(
+                a => a.Type == HolidayType.Week1_5);
 
             // Act
             var response = await _client.GetAsync(
