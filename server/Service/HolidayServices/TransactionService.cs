@@ -39,6 +39,7 @@ public class TransactionService(
         return transactions.Select(ToDto).ToList();
     }
     
+    
 
     public async Task<List<HolidayTransactionOverviewDto>> GetUserHistory(string userId)
     {
@@ -92,7 +93,7 @@ public class TransactionService(
                 Id = group.Key.HolidayRequestId!.Value,
                 TransactionDate = firstTransaction.TransactionDate,
                 CreatedAt = groupTransactions.Min(t => t.CreatedAt),
-                TransactionType = HolidayTransactionType.Used,
+                TransactionType = group.Key.TransactionType,
                 Description = firstTransaction.Description,
                 AmountHours = group.Sum(t => t.AmountHours),
                 AccountType = accountType
