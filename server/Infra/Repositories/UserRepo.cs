@@ -39,6 +39,6 @@ public class UserRepo(MyDatabaseConnection dc) : IUserRepo
 
     public async Task<User?> GetByUsername(string username)
     {
-        return await dc.Users.FirstOrDefaultAsync(u => u.Username == username);
+        return await dc.Users.FirstOrDefaultAsync(u => u.Username == username && u.IsActive);
     }
 }
