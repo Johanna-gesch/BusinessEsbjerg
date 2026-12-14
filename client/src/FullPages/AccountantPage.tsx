@@ -27,11 +27,10 @@ export function AccountantPage(){
                 </nav>
             </header>
 
-            <HolidayExpiryReminderAccountant />
             <HolidayRequestList/>
             <AccountOverview/>
-
-
+            <HolidayExpiryReminderAccountant />
+            
         </main>
     );
 }
