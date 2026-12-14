@@ -39,7 +39,6 @@ public class TransactionService(
         return transactions.Select(ToDto).ToList();
     }
     
-    
 
     public async Task<List<HolidayTransactionOverviewDto>> GetUserHistory(string userId)
     {
