@@ -178,11 +178,15 @@ The box whose size changes most when data loads (the calendar itself) was moved 
 ## Login
 
 Username:
-admin@businessesbjerg.dk,
-accountant@businessesbjerg.dk,
+
+admin@businessesbjerg.dk
+
+accountant@businessesbjerg.dk
+
 user@businessesbjerg.dk
 
 Password
+
 123
 
 123
