@@ -3,6 +3,7 @@ using Infra.Entities;
 using Infra.Entities.HolidayTracking.Accounts;
 using Infra.Entities.HolidayTracking.Earnings;
 using Infra.Entities.HolidayTracking.WorkSchedule;
+using Microsoft.Extensions.Logging;
 using Service.HolidayServices.Earnings;
 using Tests.UnitTests.Stubs;
 
