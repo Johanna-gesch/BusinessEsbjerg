@@ -175,3 +175,16 @@ To fix this, we made two changes. First, we gave the boxes a fixed height while 
 **Shared calendar:**
 The box whose size changes most when data loads (the calendar itself) was moved to the bottom of the page, so the boxes above it no longer shift. 
 
+## Login
+
+Username:
+admin@businessesbjerg.dk
+accountant@businessesbjerg.dk
+user@businessesbjerg.dk
+
+Password
+123
+123
+123
+
+
