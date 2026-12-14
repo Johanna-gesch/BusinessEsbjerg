@@ -169,3 +169,12 @@ This shows that loading and rendering are fast. The main problem is Cumulative L
 
 To fix this, we made two changes. First, we gave the boxes a fixed height while they are loading, so the page does not jump when the data arrives. Second, we moved the biggest box to the top of the page, so it cannot push other boxes down when it grows. This means the browser has to re-calculate the layout less often, which reduces unnecessary work on the user's device.
 
+<img width="1360" height="1326" alt="image" src="https://github.com/user-attachments/assets/046cdb13-d425-4b7a-9b55-5d98c46511ff" />
+
+The main Lighthouse issue we worked on was Cumulative Layout Shift (CLS). On some pages, content loaded asynchronously and caused other sections to move. We reviewed the main pages and used the same approach wherever this occurred: keeping the primary content in place while other content loads. 
+
+### Other pages
+
+**Shared calendar:**
+The box whose size changes most when data loads (the calendar itself) was moved to the bottom of the page, so the boxes above it no longer shift. 
+
