@@ -18,6 +18,13 @@ public class EarningsBackgroundService(
         {
             try
             {
+                var delay = UntilNextRun();
+                logger.LogInformation(
+                    "Next earnings run in {Delay}.",
+                    delay);
+
+                await Task.Delay(delay, stoppingToken);
+                
                 using var scope = scopeFactory.CreateScope();
 
                 var earningService = scope.ServiceProvider
@@ -58,5 +65,24 @@ public class EarningsBackgroundService(
                 break;
             }
         }
+    }
+    
+    private static TimeSpan UntilNextRun()
+    {
+        var timeZone = TimeZoneInfo.FindSystemTimeZoneById(
+            OperatingSystem.IsWindows()
+                ? "W. Europe Standard Time"
+                : "Europe/Copenhagen");
+
+        var now = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, timeZone);
+        var nextRun = now.Date.AddHours(3);
+
+        if (now.DateTime >= nextRun)
+            nextRun = nextRun.AddDays(1);
+
+        var nextRunLocal = DateTime.SpecifyKind(nextRun, DateTimeKind.Unspecified);
+        var nextRunUtc = TimeZoneInfo.ConvertTimeToUtc(nextRunLocal, timeZone);
+
+        return nextRunUtc - DateTime.UtcNow;
     }
 }
