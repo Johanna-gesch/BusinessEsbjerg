@@ -159,3 +159,13 @@ days og hours. We used it to give us examples of which entities we should create
 AI has been used to assist with ideas, and language optimisation of the README documentation, although it was all 
 written by ourselves. Same with code comments, AI was used for ideas to help the understanding of the code, but 
 everything was adjusted and written to our own liking.
+
+## Lighthouse sustanability before and after
+
+<img width="759" height="783" alt="4c7dfd6d-1a4c-4447-b691-4448d2e02e24" src="https://github.com/user-attachments/assets/2648e509-1752-4020-b461-05f8cc6c3778" />
+
+Lighthouse on /accountant before.
+This shows that loading and rendering are fast. The main problem is Cumulative Layout Shift (CLS). The tables on the page load their data one after another, so boxes appear and push the content below them down. This makes the browser re-calculate the layout multiple times, which waste a lot of processing power on the user's device
+
+To fix this, we made two changes. First, we gave the boxes a fixed height while they are loading, so the page does not jump when the data arrives. Second, we moved the biggest box to the top of the page, so it cannot push other boxes down when it grows. This means the browser has to re-calculate the layout less often, which reduces unnecessary work on the user's device.
+
