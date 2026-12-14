@@ -49,43 +49,7 @@ public class HolidayBalanceService(
             includeUsedTransactions: true,
             includeFutureReservations: true);
     }
-
-    /// <summary>
-    /// Retrieves the available balances for both of an employee's
-    /// holiday accounts and returns them separately in a DTO.
-    /// </summary>
-    public async Task<UserHolidayBalanceDto> GetUserBalance(
-        string userId,
-        DateOnly date)
-    {
-        var accounts = await accountRepo.GetUserAccountsAsync(userId);
-
-        var result = new UserHolidayBalanceDto();
-
-        foreach (var account in accounts)
-        {
-            var balance = await CalculateBalance(
-                account,
-                date,
-                includeUsedTransactions: true,
-                includeFutureReservations: true);
-
-            switch (account.Type)
-            {
-                case HolidayType.Week1_5:
-                    result.Week1_5Hours = balance;
-                    break;
-
-                case HolidayType.Week6:
-                    result.Week6Hours = balance;
-                    break;
-            }
-        }
-
-        return result;
-    }
-
-
+    
     // ============================================================
     // 2. PROJECTED HOLIDAY BALANCE
     // ============================================================
@@ -508,7 +472,8 @@ public class HolidayBalanceService(
 
         // Combine earnings that share the same expiry date.
         return expiringHolidays
-            .GroupBy(e => new { e.ExpiryDate, e.AccountType })            .Select(group => new ExpiringHolidayDto(
+            .GroupBy(e => new { e.ExpiryDate, e.AccountType })            
+            .Select(group => new ExpiringHolidayDto(
                 group.Key.ExpiryDate,
                 group.Key.ExpiryDate.AddMonths(-2),
                 decimal.Round(group.Sum(e => e.RemainingDays), 2),
