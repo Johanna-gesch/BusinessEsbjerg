@@ -15,15 +15,30 @@ public class TransactionService(
 {
     // Retrieves the account's transactions and converts each database entity
     // into a DTO before returning the history to the caller.
-    public async Task<List<HolidayTransactionDto>> GetHistory(Guid accountId)
+    
+    public async Task<List<HolidayTransactionDto>> GetHistory(
+        Guid accountId,
+        string userId)
     {
         if (accountId == Guid.Empty)
             throw new ValidationException("Account id is required");
 
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new ValidationException("User id is required");
+
+        var account = await accountRepo.GetByIdAsync(accountId);
+
+        if (account is null)
+            throw new NotFoundException("Holiday account not found");
+
+        if (account.UserId != userId)
+            throw new UnauthorizedAccessException("You do not have access to this account.");
+
         var transactions = await transactionRepo.GetByAccount(accountId);
+
         return transactions.Select(ToDto).ToList();
     }
-
+    
 
     public async Task<List<HolidayTransactionOverviewDto>> GetUserHistory(string userId)
     {

@@ -1,5 +1,6 @@
 ﻿using System.Security.Claims;
 using Infra.Entities.HolidayTracking.Accounts;
+using Infra.Entities.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Service.DTOs;
@@ -16,7 +17,17 @@ public class AccountController(AccountService service, AccountOverviewService ov
     [HttpGet(nameof(GetAccountById))]
     public async Task<ActionResult<HolidayAccount>> GetAccountById(Guid id)
     {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrWhiteSpace(userId))
+            return Unauthorized();
+
         var account = await service.GetAccountById(id);
+
+        if (account.UserId != userId &&
+            !User.IsInRole(nameof(UserRole.Accountant)))
+            return Forbid();
+
         return Ok(account);
     }
 
@@ -42,15 +53,32 @@ public class AccountController(AccountService service, AccountOverviewService ov
         return Ok(overview);
     }
     
+    
     [Authorize]
     [HttpGet(nameof(GetAvailableBalance))]
     public async Task<ActionResult<decimal>> GetAvailableBalance(
         Guid accountId,
         DateOnly date)
     {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrWhiteSpace(userId))
+            return Unauthorized();
+
+        var account = await service.GetAccountById(accountId);
+
+        if (account == null)
+            return NotFound();
+
+        if (account.UserId != userId &&
+            !User.IsInRole(nameof(UserRole.Accountant)))
+            return Forbid();
+
         var balance = await holidayBalanceService.GetAvailableBalance(accountId, date);
+
         return Ok(balance);
     }
+
     
     [Authorize]
     [HttpGet(nameof(GetProjectedBalance))]

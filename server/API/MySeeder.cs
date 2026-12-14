@@ -47,8 +47,9 @@ public class MySeeder(MyDatabaseConnection dc, IPasswordHasher hasher)
                 dc.Insert(new User
                 {
                     UserId = i.ToString(),
-                    Username = $"User {i}",
-                    Role = 0,
+                    Username = $"User{i}",
+                    PasswordHash = hasher.HashAndSaltPassword($"User{i}"),
+                    Role = UserRole.Admin,
                     IsActive = true
                 });
             }
